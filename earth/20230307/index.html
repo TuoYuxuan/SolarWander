@@ -1,14 +1,14 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现 | 漫游太阳系</title>
-    <meta name="description" content="龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现">
+    <title>龙芯派2K1000 SylixOS RTC设备DS3231驱动实现 | 漫游太阳系</title>
+    <meta name="description" content="龙芯派2K1000 SylixOS RTC设备DS3231驱动实现">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&family=ZCOOL+XiaoWei&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/common.css">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="manifest" href="../../site.webmanifest">
@@ -26,27 +26,26 @@
         <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
         <nav class="site-nav">
             <a href="../../index.html">Home</a>
-            <a class="is-active" href="../">Articles</a>
-            <a href="../../plog/">Plog</a>
-            <a href="../../about/">About</a>
+            <a class="is-active" href="../index.html">Earth</a>
+            <a href="../../king-kai-planet/index.html">King Kai's Planet</a>
         </nav>
         <span class="header-ornament" aria-hidden="true">✦</span>
     </header>
 
     <main class="article-shell">
         <div class="article" id="text">
-<br><br><h2>龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现</h2>
-                <span class="iconfontmini icon-clock"></span> 2023-02-28 • <span
+<br><br><h2>龙芯派2K1000 SylixOS RTC设备DS3231驱动实现</h2>
+                <span class="iconfontmini icon-clock"></span> 2023-03-07 • <span
                     class="iconfontmini icon-classification"></span>
                 <a class="c" href="../../classification/#SylixOS">SylixOS</a> -<a class="c" href="../classification/#驱动">驱动</a> • 
                 <span class="iconfontmini icon-tag"></span>
-                <a class="tag" href="../tag/#c">C</a><a class="tag" href="../tag/#GPIO">GPIO</a>
-				<a class="tag" href="../tag/#I2C">I2C</a> • <span class="iconfontmini icon-friend"></span> <span id="twikoo_visitors"></span>
+                <a class="tag" href="../tag/#c">C</a><a class="tag" href="../tag/#RTC">RTC</a> • <span class="iconfontmini icon-friend"></span> <span id="twikoo_visitors"></span>
                 <div>
                     <h4><b><em>Menu - 目录列表</em></b></h4>
                     <a class="m" href="#前言">前言</a>
-                    <a class="m" href="#I2C">I2C总线介绍</a>
+                    <a class="m" href="#DS3231 设备介绍">DS3231 设备介绍</a>
                     <a class="m" href="#驱动开发">驱动开发</a>
+                    <a class="m" href="#RTC设备驱动安装">RTC 设备驱动安装</a>
                 </div>
                 <hr>
                 <h4><a name="前言" href="#前言">前言</a></h4>
@@ -480,4 +479,6 @@
 </body>
 
 </html>
+
+
 

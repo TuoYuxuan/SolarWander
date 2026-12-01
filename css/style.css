@@ -740,3 +740,197 @@ body.is-earth {
     letter-spacing: 0.12em;
   }
 }
+
+/* ========== King Kai's Planet (v5b layout) ========== */
+body.is-kaio {
+  overflow-x: hidden;
+}
+
+.kaio-page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  color: var(--star);
+}
+
+.kaio-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 68% center;
+  z-index: 0;
+}
+
+.kaio-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5, 6, 16, 0.82) 0%, rgba(5, 6, 16, 0.52) 40%, rgba(5, 6, 16, 0.16) 66%, rgba(5, 6, 16, 0.28) 100%),
+    linear-gradient(180deg, rgba(5, 6, 16, 0.4) 0%, transparent 18%, transparent 72%, rgba(5, 6, 16, 0.5) 100%);
+}
+
+.kaio-panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(42rem, calc(100% - 3rem));
+  height: 100vh;
+  height: 100dvh;
+  padding: calc(var(--header-h) + 10vh) 0 2rem 7vw;
+  animation: rise 0.9s ease both;
+}
+
+.kaio-head {
+  flex: 0 0 auto;
+}
+
+.kaio-title {
+  margin: 0 0 1.15rem;
+  font-family: var(--font-display-cn);
+  font-size: clamp(3rem, 7.2vw, 5.2rem);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  line-height: 1.25;
+  color: var(--cream);
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+}
+
+.kaio-sub {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-serif);
+  font-size: clamp(0.88rem, 1.35vw, 1.05rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  color: var(--amber);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.kaio-lead {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: rgba(238, 242, 248, 0.78);
+  letter-spacing: 0.04em;
+}
+
+.kaio-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(212, 163, 115, 0.35);
+  border-radius: 0.55rem;
+  background: rgba(8, 10, 20, 0.42);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+}
+
+.kaio-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem 0.85rem 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 163, 115, 0.55) transparent;
+}
+
+.kaio-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.kaio-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kaio-list::-webkit-scrollbar-thumb {
+  background: rgba(212, 163, 115, 0.45);
+  border-radius: 999px;
+}
+
+.kaio-item {
+  padding: 0.95rem 0.25rem;
+  border-bottom: 1px solid rgba(212, 163, 115, 0.2);
+}
+
+.kaio-item:last-child {
+  border-bottom: 0;
+}
+
+.kaio-item__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.kaio-item__meta time {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: var(--amber);
+}
+
+.kaio-item__media {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: rgba(212, 163, 115, 0.75);
+  border: 1px solid rgba(212, 163, 115, 0.35);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+}
+
+.kaio-item__title {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgba(245, 230, 211, 0.95);
+}
+
+.kaio-item__note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: rgba(238, 242, 248, 0.55);
+}
+
+.kaio-item--empty .kaio-item__title,
+.kaio-item--empty .kaio-item__note,
+.kaio-item--empty time {
+  opacity: 0.55;
+}
+
+@media (max-width: 900px) {
+  .kaio-bg {
+    object-position: 75% center;
+  }
+
+  .kaio-panel {
+    width: auto;
+    padding: calc(var(--header-h) + 4vh) 1.25rem 1.5rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .kaio-page::after {
+    background:
+      linear-gradient(180deg, rgba(5, 6, 16, 0.62) 0%, rgba(5, 6, 16, 0.45) 40%, rgba(5, 6, 16, 0.72) 100%),
+      linear-gradient(90deg, rgba(5, 6, 16, 0.55) 0%, rgba(5, 6, 16, 0.25) 100%);
+  }
+
+  .kaio-title {
+    letter-spacing: 0.12em;
+  }
+}

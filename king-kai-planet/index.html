@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>King Kai's Planet | 漫游太阳系</title>
-    <meta name="description" content="漫游太阳系 · King Kai's Planet">
+    <title>界王星 · Plog | Solar Wander</title>
+    <meta name="description" content="界王星 · Plog — 训练日记 · 战斗痕迹">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&family=ZCOOL+XiaoWei&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,39 +15,71 @@
     <link rel="icon" href="../favicon.ico">
 </head>
 
-<body>
-    <div class="stars" aria-hidden="true"></div>
+<body class="is-kaio">
+    <section class="kaio-page">
+        <img class="kaio-bg" src="../img/kaio-hero-bg.jpg" alt="">
 
-    <header class="site-header">
-        <a class="brand" href="../index.html">
-            <span class="brand-mark" aria-hidden="true">☀</span>
-            <span>Solar Wander</span>
-        </a>
-        <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
-        <nav class="site-nav">
-            <a href="../index.html">Home</a>
-            <a href="../earth/index.html">Earth</a>
-            <a class="is-active" href="./index.html">King Kai's Planet</a>
-        </nav>
-        <span class="header-ornament" aria-hidden="true">✦</span>
-    </header>
+        <header class="site-header site-header--hero">
+            <a class="brand" href="../index.html">
+                <span class="brand-mark" aria-hidden="true">☀</span>
+                <span>Solar Wander</span>
+            </a>
+            <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
+            <nav class="site-nav">
+                <a href="../index.html">Home</a>
+                <a href="../earth/index.html">Earth</a>
+                <a class="is-active" href="./index.html">King Kai's Planet</a>
+            </nav>
+            <span class="header-ornament" aria-hidden="true">✦ —</span>
+        </header>
 
-    <main class="page">
-        <p class="page-kicker">King Kai's Planet</p>
-        <h1 class="page-title">King Kai's Planet</h1>
-        <p class="page-lead empty-state">还在路上。星空还在，先去 <a href="../earth/index.html">Earth</a> 那边苦练。</p>
-    </main>
+        <div class="kaio-panel">
+            <div class="kaio-head">
+                <h1 class="kaio-title">界王星</h1>
+                <p class="kaio-sub">Plog</p>
+                <p class="kaio-lead">训练日记 · 战斗痕迹</p>
+            </div>
 
-    <footer class="site-footer">
-        <p>© <span id="year"></span> TuoYuxuan · Solar Wander</p>
-        <p><a href="https://github.com/tuoyuxuan" target="_blank" rel="noreferrer">GitHub</a></p>
-    </footer>
+            <div class="kaio-card" aria-label="Plog 索引">
+                <div class="kaio-list">
+                    <article class="kaio-item">
+                        <div class="kaio-item__meta">
+                            <time>2024-05-01</time>
+                            <span class="kaio-item__media" title="预留媒体位">♪ / ▶</span>
+                        </div>
+                        <h3 class="kaio-item__title">云上十圈</h3>
+                        <p class="kaio-item__note">外链音频 / 短视频位（大文件不入库）</p>
+                    </article>
+                    <article class="kaio-item">
+                        <div class="kaio-item__meta">
+                            <time>2024-04-18</time>
+                            <span class="kaio-item__media" title="预留媒体位">♪ / ▶</span>
+                        </div>
+                        <h3 class="kaio-item__title">重力适应</h3>
+                        <p class="kaio-item__note">外链音频 / 短视频位（大文件不入库）</p>
+                    </article>
+                    <article class="kaio-item">
+                        <div class="kaio-item__meta">
+                            <time>2024-03-02</time>
+                            <span class="kaio-item__media" title="预留媒体位">♪ / ▶</span>
+                        </div>
+                        <h3 class="kaio-item__title">对练碎片</h3>
+                        <p class="kaio-item__note">外链音频 / 短视频位（大文件不入库）</p>
+                    </article>
+                    <article class="kaio-item kaio-item--empty">
+                        <div class="kaio-item__meta">
+                            <time>—</time>
+                            <span class="kaio-item__media">·</span>
+                        </div>
+                        <h3 class="kaio-item__title">待写入</h3>
+                        <p class="kaio-item__note">下一条战斗痕迹还在路上</p>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <script src="../js/script.js"></script>
-    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 
 </html>
-
-
-

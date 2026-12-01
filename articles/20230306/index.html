@@ -1,66 +1,41 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh">
 
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=0.8, maximum-scale=0.8, user-scalable=0;" name="viewport" />
-    <title>龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现 | TuoYuxuan’s Blog</title>
-    <meta name="keywords" content="T,blog,">
-    <meta name="description" content="A Blog by T">
-
-    <!-- CSS -->
-    <link type="text/css" rel="stylesheet" href="../../css/common.css">
-    <link type="text/css" rel="stylesheet" href="../../css/style.css">
-    <link type="text/css" rel="stylesheet" href="../../css/iconfont.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现 | 漫游太阳系</title>
+    <meta name="description" content="龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/common.css">
+    <link rel="stylesheet" href="../../css/style.css">
     <link rel="manifest" href="../../site.webmanifest">
     <link rel="icon" href="../../favicon.ico">
-
 </head>
 
 <body>
+    <div class="stars" aria-hidden="true"></div>
 
-    <body>
+    <header class="site-header">
+        <a class="brand" href="../../index.html">
+            <span class="brand-mark" aria-hidden="true">☀</span>
+            <span>Solar Wander</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
+        <nav class="site-nav">
+            <a href="../../index.html">Home</a>
+            <a class="is-active" href="../">Articles</a>
+            <a href="../../plog/">Plog</a>
+            <a href="../../about/">About</a>
+        </nav>
+        <span class="header-ornament" aria-hidden="true">✦</span>
+    </header>
 
-        <section class="showcase"><div class="shade"></div>
-            <header>
-                <h2 class="logo">
-                    <a href="../../index.html" class='logos'>
-                        <img class="logoimg" src="../../img/avatar.jpg" style="width: 1.5em;border-radius: 50%;"
-                            alt="avatar">
-                        <img class="logoname" src="../../img/BlindSniper.svg" alt="TuoYuxuan's Blog">
-                    </a>
-
-                </h2>
-                <div class="headers">
-                    <nav>
-                        <a href="../../index.html">
-                            HOME
-                        </a>
-                        <a href="../../sports/">
-                            SPORTS
-                        </a>
-                        <a href="../../articles/">
-                            ARTICLES
-                        </a>
-                        <a href="../../confessions/">
-                            CONFESSIONS
-                        </a>
-                        <a href="../../journey/">
-                            JOURNEY
-                        </a>
-						<a href="../../about/">
-						    ABOUT
-						</a>
-                        </p>
-                    </nav>
-                </div>
-                <div class="toggle" class="header">
-                </div>
-            </header>
-
-            <div class="overlay"></div>
-            <div class="article" id="text">
-                <br><br><h2>龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现</h2>
+    <main class="article-shell">
+        <div class="article" id="text">
+<br><br><h2>龙芯派2k1000 SylixOS 使用io模拟iic总线功能实现</h2>
                 <span class="iconfontmini icon-clock"></span> 2023-02-28 • <span
                     class="iconfontmini icon-classification"></span>
                 <a class="c" href="../../classification/#SylixOS">SylixOS</a> -<a class="c" href="../classification/#驱动">驱动</a> • 
@@ -492,32 +467,17 @@
                         // lang: 'zh-CN', // 用于手动设定评论区语言，支持的语言列表 https://github.com/imaegoo/twikoo/blob/main/src/js/utils/i18n/index.js
                     })
                 </script>
-
-            </div>
-            <ul class="social">
-                <li><a href="/about/"><span class="iconfont icon-about"></span></a></li>
-                <li><a href="http://github.com/tuoyuxuan" target="_blank" rel="noreferrer"><span
-                            class="iconfont icon-github"></span></a></li>
-                <li>
-                    <a href="http://xeocnet-studio.github.io" target="_blank" rel="noreferrer">
-                        <span class="iconfont icon-home">
-                        </span>
-                    </a>
-                </li>
-                <li><a href="https://tuoyuxuan.github.io/RSS/rss.xml" target="_blank"><span class="iconfont2 icon-rss"></span></a></li>
-            </ul>
-        </section>
-        <div class="menu">
-            <ul>
-                <script type="text/javascript" src="../../js/menu.js"></script>
-            </ul>
         </div>
+    </main>
 
-            <!-- JavaScript -->
-	<script src="../../js/script.js"></script>    
-	<script type="text/javascript" src="../../js/common.js"></script>
-    <script src="//instant.page/5.1.1" type="module" integrity="sha384-MWfCL6g1OTGsbSwfuMHc8+8J2u71/LA8dzlIN3ycajckxuZZmF+DNjdm7O6H3PSq"></script>
-            
-    </body>
+    <footer class="site-footer">
+        <p>© <span id="year"></span> TuoYuxuan · Solar Wander</p>
+        <p><a href="https://github.com/tuoyuxuan" target="_blank" rel="noreferrer">GitHub</a></p>
+    </footer>
+
+    <script src="../../js/script.js"></script>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body>
 
 </html>
+

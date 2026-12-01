@@ -3,162 +3,45 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=0.8, maximum-scale=0.8, user-scalable=0;" name="viewport" />
-    <title>Home | TuoYuxuan’s Blog</title>
-    <meta name="keywords" content="T,blog,">
-    <meta name="description" content="A Blog by T">
-
-    <!-- CSS -->
-    <link type="text/css" rel="stylesheet" href="css/common.css">
-    <link type="text/css" rel="stylesheet" href="css/style.css">
-    <link type="text/css" rel="stylesheet" href="css/iconfont.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>漫游太阳系 | Solar Wander</title>
+    <meta name="description" content="漫游太阳系 — Enjoy the trip, I keep running.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/style.css">
     <link rel="manifest" href="site.webmanifest">
     <link rel="icon" href="favicon.ico">
-
-
-    <style>
-		/* 添加到现有的CSS文件或<style>标签中 */
-		
-		/* 视频容器样式 */
-		.video-container {
-		    position: fixed; /* 固定位置 */
-		    right: 0; /* 右侧对齐 */
-		    bottom: auto; /* 底部对齐，可根据需要调整 */
-		    width: 888px; /* 播放器宽度 */
-		    height: auto; /* 高度自适应 */
-		    z-index: 1000; /* 确保播放器在页面其他内容之上 */
-		}
-		
-		/* 视频样式 */
-		.video-container video {
-		    width: 100%; /* 视频宽度占满容器 */
-		    height: auto; /* 高度自适应 */
-		    border: 1px solid #ccc; /* 添加边框，可根据需要调整 */
-		    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); /* 添加阴影，提升立体感 */
-		}
-
-@media (max-width: 700px) {
-        .hometitle {
-            top: 20% !important;
-        }
-
-        .social {
-            top: 20%;
-        }
-    }
-        .hometitle {
-            width: 100% !important;
-        }
-    </style>
-
-
-
 </head>
 
-<body>
+<body class="is-home">
+    <section class="hero">
+        <img class="hero-bg" src="img/hero-bg.jpg" alt="">
 
-    <body>
-
-        <section class="showcase">
-            <div class="shade"></div>
-            <header>
-                <h2 class="logo">
-                    <a href="index.html" class='logos'>
-                        <img class="logoimg" src="img/avatar.jpg" style="width: 1.5em;border-radius: 50%;"
-                        alt="avatar">
-                        <img class="logoname" src="img/BlindSniper.svg" alt="TuoYuxuan's Blog">
-                    </a>
-
-                </h2>
-                <div class="headers">
-                    <nav>
-                        <a href="index.html">
-                            HOME
-                        </a>
-                        <a href="sports/">
-                            SPORTS
-                        </a>
-                        <a href="articles/">
-                            ARTICLES
-                        </a>
-                        <a href="confessions/">
-                            CONFESSIONS
-                        </a>
-                        <a href="journey/">
-                            JOURNEY
-                        </a>
-						<a href="about/">
-						    ABOUT
-						</a>
-                    </p>
-                </nav>
-            </div>
-            <div class="toggle" class="header">
-            </div>
+        <header class="site-header site-header--hero">
+            <a class="brand" href="index.html">
+                <span class="brand-mark" aria-hidden="true">☀</span>
+                <span>Solar Wander</span>
+            </a>
+            <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
+            <nav class="site-nav">
+                <a class="is-active" href="index.html">Home</a>
+                <a href="articles/">Articles</a>
+                <a href="plog/">Plog</a>
+                <a href="about/">About</a>
+            </nav>
+            <span class="header-ornament" aria-hidden="true">✦ —</span>
         </header>
 
-    <div class="video-container">
-        <video controls width="100%" height="auto">
-            <source src="./1.mp4" type="video/mp4">
-            <source src="path_to_your_video.ogg" type="video/ogg">
-            Your browser does not support the video tag.
-        </video>
-    </div>
-	
-        <div class="overlay"></div>
-        <div class="text hometitle" id="text">
-            <h2>漫游太阳系</h2>
-			<br>
-            <h3>Tyx's BLOG</h3>
-			<br><br><br>
-			<h4>当石匠敲击石头的第101次.</h4>
-            <p id="jumping">
-                &nbsp;
-            </p>
-            <a class="button" href="articles/">Start Now</a>
+        <div class="hero-content">
+            <h1 class="hero-title">漫游太阳系</h1>
+            <p class="hero-sub">—— ★ Enjoy the trip, I keep running. ★ ——</p>
+            <a class="hero-cta" href="articles/">进入界王星 →</a>
         </div>
-        <ul class="social">
-
-            <li><a href="about/"><span class="iconfont icon-about"></span></a></li>
-            <li><a href="http://github.com/tuoyuxuan" target="_blank" rel="noreferrer"><span
-                class="iconfont icon-github"></span></a></li>
-            <li>
-                <a href="http://xeocnet-studio.github.io" target="_blank" rel="noreferrer">
-                    <span class="iconfont icon-home">
-                    </span>
-                </a>
-            </li>
-            <li><a href="https://tuoyuxuan.github.io/RSS/rss.xml" target="_blank"><span class="iconfont2 icon-rss"></span></a></li>
-        </ul>
     </section>
-    <div class="menu">
-        <ul>
-            <script type="text/javascript" src="js/menu.js"></script>
-        </ul>
-    </div>
 
-    <!-- JavaScript -->
     <script src="js/script.js"></script>
-    <script type="text/javascript" src="js/common.js"></script>
-<script src="//instant.page/5.1.1" type="module" integrity="sha384-MWfCL6g1OTGsbSwfuMHc8+8J2u71/LA8dzlIN3ycajckxuZZmF+DNjdm7O6H3PSq"></script>
-
-        
-    <script>
-        function entext() {
-            virgule(document.getElementById('jumping'), "信我所行", 200)
-            setTimeout(function() {
-                zhtext()}, 6000)
-        }
-        function zhtext() {
-            virgule(document.getElementById('jumping'), "Welcome")
-            setTimeout(function() {
-                entext()}, 6000)
-        }
-        setTimeout(function() {
-            entext()}, 1000)
-
-
-    </script>
 </body>
 
 </html>

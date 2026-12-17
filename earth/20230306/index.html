@@ -46,7 +46,16 @@
                 <a class="m" href="#前言">前言</a>
                 <a class="m" href="#GPIO与引脚">GPIO 与引脚</a>
                 <a class="m" href="#I2C时序">I2C 时序</a>
+                <div class="toc-sub">
+                    <a class="m" href="#起始和停止">起始和停止</a>
+                    <a class="m" href="#应答">应答</a>
+                    <a class="m" href="#字节收发">字节收发</a>
+                </div>
                 <a class="m" href="#传输与适配器">传输与适配器</a>
+                <div class="toc-sub">
+                    <a class="m" href="#gpioI2cDoTransfer">__gpioI2cDoTransfer</a>
+                    <a class="m" href="#gpioI2cTransfer">__gpioI2cTransfer</a>
+                </div>
                 <a class="m" href="#模块安装">模块安装</a>
             </nav>
             <hr>
@@ -109,8 +118,14 @@
             <p>结构体里有 <code>iBpsParam</code>，源文件没有给它赋值，也没有另写波特率计算。时序间隔写在各函数里的 <code>bspDelayUs</code> 调用中。</p>
 
             <h3 id="I2C时序">I2C 时序</h3>
-            <h4>起始和停止</h4>
-            <p>起始时先把状态标为启动，两脚改为输出并拉高，再把 SDA 拉低，延时 4 微秒后把 SCL 拉低。</p>
+            <h4 id="起始和停止">起始和停止</h4>
+            <p>起始步骤如下：</p>
+            <ol>
+                <li>先把状态标为启动。</li>
+                <li>两脚改为输出并拉高。</li>
+                <li>再把 SDA 拉低。</li>
+                <li>延时 4 微秒后把 SCL 拉低。</li>
+            </ol>
             <pre><code>static VOID  __gpioI2cStart (VOID)
 {
     _G_gpioi2c.iStatus = __I2C_BUS_STATE_START;                         /*  启动总线                    */
@@ -124,7 +139,14 @@
     bspDelayUs(4);
     gpioSetValue(I2CGPIO_SCL, 0);
 }</code></pre>
-            <p>停止时 SDA 改为输出，SCL 和 SDA 先拉低，延时 10 微秒后拉高 SCL，再延时 10 微秒后拉高 SDA，最后再延时 10 微秒，并把状态标为结束。</p>
+            <p>停止步骤如下：</p>
+            <ol>
+                <li>SDA 改为输出。</li>
+                <li>SCL 和 SDA 先拉低。</li>
+                <li>延时 10 微秒后拉高 SCL。</li>
+                <li>再延时 10 微秒后拉高 SDA。</li>
+                <li>最后再延时 10 微秒，并把状态标为结束。</li>
+            </ol>
             <pre><code>static VOID  __gpioI2cStop (VOID)
 {
     gpioDirectionOutput(I2CGPIO_SDA, 0);
@@ -139,7 +161,7 @@
 
     _G_gpioi2c.iStatus = __I2C_BUS_STATE_STOP;                          /*  停止总线                    */
 }</code></pre>
-            <h4>应答</h4>
+            <h4 id="应答">应答</h4>
             <p>发送应答的函数名是 <code>__gpioI2cSendACK</code>，函数头注释写的是「发送应答信号」，参数说明为 0 表示 ACK、1 表示 NACK。发送前把 SCL 拉低并延时 2 微秒。非 0 时把 SDA 设为输出并置 1；为 0 时把 SDA 设为输出并置 0。然后再拉高、拉低 SCL，间隔都是 2 微秒。</p>
             <pre><code>static VOID  __gpioI2cSendACK (INT  iAckType)
 {
@@ -184,7 +206,7 @@
     bspDelayUs(2);
     return  (0);
 }</code></pre>
-            <h4>字节收发</h4>
+            <h4 id="字节收发">字节收发</h4>
             <p>发送一个字节时，SCL 先拉低，然后循环 8 次：按最高位设置 SDA，数据左移，拉高 SCL，再拉低 SCL。每次电平变化之间延时 2 微秒。源文件里另有两行被注释掉的拉低 SDA 代码。</p>
             <pre><code>static VOID  __gpioI2cSendByte (UINT8  ucData)
 {
@@ -229,8 +251,11 @@
 }</code></pre>
 
             <h3 id="传输与适配器">传输与适配器</h3>
-            <p><code>__gpioI2cDoTransfer</code> 先初始化控制器，记录消息指针、数量和下标，然后调用起始函数。若第一条消息带 <code>LW_I2C_M_RD</code>，状态改为读：接收一个字节写入缓冲区第 0 项，发送参数为 1 的应答，停止总线，并返回 1。这条读路径没有按消息长度继续读后续字节。</p>
-            <p>写路径在当前消息未结束时取出一个字节发送，并接收应答。当前消息发完且还有后续消息时，下标加一，消息指针前移。若下一条消息带 <code>LW_I2C_M_NOSTART</code>，源文件注释写着「不需要起始位」；若同时是读操作，注释写着「控制器换向, 必须重启总线」，代码会先停止总线，注释写着「不能进行读操作」，然后回到写准备处。没有 <code>LW_I2C_M_NOSTART</code> 时重新发送起始信号。全部消息发完后停止总线，并返回已经处理的消息下标。</p>
+            <h4 id="gpioI2cDoTransfer">__gpioI2cDoTransfer</h4>
+            <p><code>__gpioI2cDoTransfer</code> 先初始化控制器，记录消息指针、数量和下标，然后调用起始函数。</p>
+            <p>若第一条消息带 <code>LW_I2C_M_RD</code>，状态改为读：接收一个字节写入缓冲区第 0 项，发送参数为 1 的应答，停止总线，并返回 1。这条读路径没有按消息长度继续读后续字节。</p>
+            <p>写路径在当前消息未结束时取出一个字节发送，并接收应答。当前消息发完且还有后续消息时，下标加一，消息指针前移。</p>
+            <p>若下一条消息带 <code>LW_I2C_M_NOSTART</code>，源文件注释写着「不需要起始位」；若同时是读操作，注释写着「控制器换向, 必须重启总线」，代码会先停止总线，注释写着「不能进行读操作」，然后回到写准备处。没有 <code>LW_I2C_M_NOSTART</code> 时重新发送起始信号。全部消息发完后停止总线，并返回已经处理的消息下标。</p>
             <pre><code>static INT  __gpioI2cDoTransfer (PLW_I2C_ADAPTER  pi2cadapter,
                                  PLW_I2C_MESSAGE  pi2cmsg,
                                  INT              iNum)
@@ -285,6 +310,7 @@ __prepare_write:
     }
     return  (_G_gpioi2c.iMsgIndex);                                  /*  返回传输成功的数量          */
 }</code></pre>
+            <h4 id="gpioI2cTransfer">__gpioI2cTransfer</h4>
             <p><code>__gpioI2cTransfer</code> 按适配器的 <code>I2CADAPTER_iRetry</code> 重试。一次传输返回的数量等于消息数时返回该数量，否则等待一个机器周期后重试。重试次数用完后返回 <code>PX_ERROR</code>。</p>
             <pre><code>static INT  __gpioI2cTransfer (PLW_I2C_ADAPTER   pi2cadapter,
                                PLW_I2C_MESSAGE   pi2cmsg,
@@ -325,7 +351,6 @@ __prepare_write:
 }</code></pre>
             <p>同一源文件的 <code>module_init</code> 末尾还有一段被注释掉的代码。注释里的测试字节是 2、208、3：先初始化，再循环 72 次起始、发送 208、接收应答、接收一个字节、发送参数为 1 的应答并停止，每次打印读到的字节；随后进入循环，依次发送 208、3 和读回的字节。工程目录里没有这段代码的运行日志、波形或测量记录，本文不把它写成已经完成的测试结果。</p>
             <p>同目录的 <code>RTC_DS3231</code>、<code>DS3231</code> 源文件把 <code>DS3231_I2C_NAME</code> 定义为 <code>/bus/i2c/gpio</code>。DS3231 的寄存器读写和时间转换不在本文展开。</p>
-
 
             <hr>
             <p class="article-license"><span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0) 协议授权。</p>

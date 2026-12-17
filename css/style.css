@@ -484,6 +484,10 @@ img {
 
 .article > .meta,
 .article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.15rem;
   margin-bottom: 1.25rem;
   color: var(--star-dim);
   font-size: 0.9rem;
@@ -513,6 +517,18 @@ img {
 
 .article-toc .m {
   margin: 0.15rem 0.75rem 0.15rem 0;
+}
+
+.article-toc .toc-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.15rem;
+  margin: 0 0 0.35rem 0.85rem;
+}
+
+.article-toc .toc-sub .m {
+  font-size: 0.92rem;
+  color: var(--star-dim);
 }
 
 .article ol,
@@ -589,9 +605,23 @@ img {
   line-height: 1.55;
 }
 
+.article code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.08em 0.34em;
+  border-radius: 0.25rem;
+  background: rgba(142, 182, 212, 0.14);
+  color: var(--cream);
+}
+
 .article pre code {
   display: block;
   white-space: pre;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
 }
 
 .article pre {
@@ -605,9 +635,37 @@ img {
 }
 
 .article img {
+  display: block;
+  max-width: 100%;
+  height: auto;
   margin: 1rem 0;
   border-radius: 0.4rem;
   border: 1px solid rgba(142, 182, 212, 0.16);
+}
+
+@media (max-width: 560px) {
+  .article-shell {
+    width: min(100% - 1.25rem, 820px);
+    padding: 1.4rem 0 3rem;
+  }
+
+  .article h2 {
+    font-size: 1.45rem;
+  }
+
+  .article h3,
+  .article h4 {
+    overflow-wrap: anywhere;
+  }
+
+  .article pre {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .article pre,
+  .article pre code {
+    font-size: 0.78rem;
+  }
 }
 
 .giscus,

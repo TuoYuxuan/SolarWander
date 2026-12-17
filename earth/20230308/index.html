@@ -54,8 +54,8 @@
 
             <h3 id="方法">方法</h3>
             <ol>
-                <li>将SylixOS传到服务器解压SylixOS VMware版，找到其中的 x86_boot.vmdk, x86_main.vmdk</li>
-                <li>将这两个文件上传到服务器，使用qemu-img命令将vmdk虚拟机磁盘转为qcow2格式
+                <li>将SylixOS传到服务器解压SylixOS VMware版，找到其中的 <code>x86_boot.vmdk</code>, <code>x86_main.vmdk</code></li>
+                <li>将这两个文件上传到服务器，使用<code>qemu-img</code>命令将vmdk虚拟机磁盘转为qcow2格式
                     <pre><code>qemu-img convert -f vmdk -O qcow2 x86_boot.vmdk x86_main.qcow2
 qemu-img convert -f vmdk -O qcow2 x86_boot.vmdk x86_boot.qcow2</code></pre>
                 </li>
@@ -84,7 +84,7 @@ vim 125.conf</code></pre>
                     <p>原配置文件如下：</p>
                     <img class="img" id="img5" src="img5.jpg" alt="虚拟机原配置文件">
                 </li>
-                <li>修改第6行ide0开头的内容如下
+                <li>修改第6行<code>ide0</code>开头的内容如下
                     <pre><code>ide0: nfshare:125/x86_boot.qcow2
 ide1: nfshare:125/x86_main.qcow2
 
@@ -94,7 +94,7 @@ ide1: nfshare:125/x86_main.qcow2
                 </li>
                 <li>修改完毕后，先删除现有的文件，将刚刚转化完毕的两个qcow2文件移动到虚拟机磁盘映像所在目录
                     <img class="img" id="img6" src="img6.jpg" alt="虚拟机磁盘映像所在目录">
-                    <p>如 /mnt 目录下没有 ID 编号文件，检测根目录下是否有Vmdata文件夹。之后按照同样的方式操作。</p>
+                    <p>如 <code>/mnt</code> 目录下没有 ID 编号文件，检测根目录下是否有<code>Vmdata</code>文件夹。之后按照同样的方式操作。</p>
                 </li>
                 <li>随后打开web界面，启动虚拟机即可！</li>
             </ol>

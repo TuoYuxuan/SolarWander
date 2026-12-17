@@ -55,14 +55,14 @@
 
             <h3 id="解决方法">解决方法</h3>
             <ol>
-                <li>在 SylixOS Shell界面输入env命令，查看环境变量。
+                <li>在 SylixOS Shell界面输入<code>env</code>命令，查看环境变量。
                     <pre><code># 关心以下俩个环境变量是否正确
 QT_QPA_FONTDIR=/qt/lib/fonts
 QT_QWS_FONTDIR=/qt/lib/fonts</code></pre>
                 </li>
-                <li>切换到/qt/libs/fonts下查看是否存在字体文件DejaVuSans.ttf。</li>
+                <li>切换到<code>/qt/libs/fonts</code>下查看是否存在字体文件<code>DejaVuSans.ttf</code>。</li>
                 <li>在环境变量正确以及字体文件存在的情况下可以尝试更换字体文件来解决此问题。
-                    <p>注意字体文件需要改名为DejaVuSans.ttf。</p>
+                    <p>注意字体文件需要改名为<code>DejaVuSans.ttf</code>。</p>
                 </li>
                 <li>更换后设置环境变量，重新运行应用。</li>
                 <li>如仍然未解决，重新部署QT共享库以及应用依赖的相关库，运行应用即可解决此问题。</li>

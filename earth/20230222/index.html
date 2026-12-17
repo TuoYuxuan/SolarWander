@@ -45,7 +45,14 @@
                 <h3>目录列表</h3>
                 <a class="m" href="#前言">前言</a>
                 <a class="m" href="#QT4">QT4</a>
+                <div class="toc-sub">
+                    <a class="m" href="#QT4-VNC显示">VNC显示</a>
+                    <a class="m" href="#QT4-分辨率修改">分辨率修改</a>
+                </div>
                 <a class="m" href="#QT5">QT5</a>
+                <div class="toc-sub">
+                    <a class="m" href="#QT5-VNC显示以及分辨率修改">VNC显示以及分辨率修改</a>
+                </div>
                 <a class="m" href="#扩展知识">扩展知识</a>
             </nav>
             <hr>
@@ -55,36 +62,39 @@
             <p>这里对具体方法进行记录。</p>
 
             <h3 id="QT4">QT4</h3>
-            <p>VNC显示：</p>
+            <h4 id="QT4-VNC显示">VNC显示</h4>
             <ol>
                 <li>确认应用程序可以正常运行;</li>
-                <li>在SylixOS下设置环境变量QWS_DISPLAY并保存;具体操作步骤如下：
+                <li>在SylixOS下设置环境变量<code>QWS_DISPLAY</code>并保存;具体操作步骤如下：
                     <ol type="a">
-                        <li>通过shell界面，env命令查看环境变量；</li>
-                        <li>设置环境变量QWS_DISPLAY，例如：QWS_DISPLAY=VNC:sylixosfb:/dev/fb0;</li>
-                        <li>通过命令varsave保存环境变量。</li>
+                        <li>通过shell界面，<code>env</code>命令查看环境变量；</li>
+                        <li>设置环境变量<code>QWS_DISPLAY</code>，例如：
+                            <pre><code>QWS_DISPLAY=VNC:sylixosfb:/dev/fb0</code></pre>
+                        </li>
+                        <li>通过命令<code>varsave</code>保存环境变量。</li>
                     </ol>
                 </li>
                 <li>再次运行QT4应用即可通过VNC显示。</li>
             </ol>
-            <p>分辨率修改：可以通过修改系统内meun.lst来设置QT应用显示的分辨率。(QT5分辨率也可通过此方式修改)</p>
-            <p>meun.lst文件内容如下：</p>
-            <p>修改如图所示位置为需设置的分辨率，reboot后运行应用即可完成分辨率修改。</p>
+            <h4 id="QT4-分辨率修改">分辨率修改</h4>
+            <p>可以通过修改系统内<code>meun.lst</code>来设置QT应用显示的分辨率。(QT5分辨率也可通过此方式修改)</p>
+            <p><code>meun.lst</code>文件内容如下：</p>
+            <p>修改如图所示位置为需设置的分辨率，<code>reboot</code>后运行应用即可完成分辨率修改。</p>
             <img class="img" id="img1" src="img1.jpg" alt="meun.lst 中用于设置 QT 应用显示分辨率的位置">
 
             <h3 id="QT5">QT5</h3>
-            <p>VNC显示以及分辨率修改：</p>
+            <h4 id="QT5-VNC显示以及分辨率修改">VNC显示以及分辨率修改</h4>
             <ol>
                 <li>确认应用程序可以正常运行；</li>
                 <li>在RealEvo-QtSylixOS开发工具中，点击左侧项目-&gt;点击构建与运行-&gt;选择构建所用的构建套件-&gt;点击所选套件下的运行进行配置；
                     <img class="img" id="img2" src="img2.jpg" alt="RealEvo-QtSylixOS 开发工具中构建与运行的配置界面">
                 </li>
-                <li>在参数栏中输入参数-platform VNC:size=1280x800以设置VNC显示以及分辨率。</li>
+                <li>在参数栏中输入参数<code>-platform VNC:size=1280x800</code>以设置VNC显示以及分辨率。</li>
                 <li>构建运行应用程序即完成设置。</li>
             </ol>
 
             <h3 id="扩展知识">扩展知识</h3>
-            <p>vnc应用程序在Qt安装目录下\qtcreator-3.4.0\SylixOS\tools</p>
+            <p>vnc应用程序在Qt安装目录下<code>\qtcreator-3.4.0\SylixOS\tools</code></p>
 
             <hr>
             <p class="article-license"><span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0) 协议授权。</p>

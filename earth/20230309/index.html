@@ -46,6 +46,10 @@
                 <a class="m" href="#前言">前言</a>
                 <a class="m" href="#CAN总线丢帧问题">CAN 总线丢帧问题</a>
                 <a class="m" href="#ADC功能验证问题">ADC 功能验证问题</a>
+                <div class="toc-sub">
+                    <a class="m" href="#硬件触发">硬件触发</a>
+                    <a class="m" href="#软件触发">软件触发</a>
+                </div>
                 <a class="m" href="#GPIO中断问题">GPIO 中断问题</a>
             </nav>
             <hr>
@@ -60,15 +64,16 @@
             <p>在驱动实现后，测试过程中发现，标准帧以及扩展帧的情况下，接受均有丢帧的情况发生。</p>
             <img class="img" id="img1" src="img1.jpg" alt="CAN 总线丢帧测试结果">
             <p>调试查看测试结果后，发现不同波特率下丢弃的帧，帧ID为固定的值。故怀疑问题出在驱动代码</p>
-            <p>在 MS-RTOS 创建 CAN 设备的函数 gd32_can_dev_create 里发现了对于 CAN 和 CAN 滤波器的配置代码，对照手册后发现，问题出在函数__can_filter_init</p>
+            <p>在 MS-RTOS 创建 CAN 设备的函数 <code>gd32_can_dev_create</code> 里发现了对于 CAN 和 CAN 滤波器的配置代码，对照手册后发现，问题出在函数<code>__can_filter_init</code></p>
             <img class="img" id="img2" src="img2.jpg" alt="gd32_can_dev_create 中的 CAN 与滤波器配置">
-            <p>在函数__can_filter_init中，对于 CAN 滤波器的掩码模式和列表模式的过滤器数据寄存器值配置有误，应均设置为0</p>
+            <p>在函数<code>__can_filter_init</code>中，对于 CAN 滤波器的掩码模式和列表模式的过滤器数据寄存器值配置有误，应均设置为0</p>
             <img class="img" id="img3" src="img3.jpg" alt="__can_filter_init 中的滤波器数据寄存器配置">
             <p>修改后测试，CAN 通信再无丢帧现象发生</p>
 
             <h3 id="ADC功能验证问题">ADC 功能验证问题</h3>
             <p>在GD32F407ZET6芯片上集成了 12 位逐次逼近式模数转换器模块（ADC），可以采样来自于 16 个外部通道和 2 个内部通道和一个电池电压（VBAT）通道的模拟信号。这 19 个 ADC 采样通道都支持多种运行模式，采样转换后，转换结果可以按照最低有效位对齐或最高有效位对齐的方式保存在相应的数据寄存器中。片上的硬件过采样机制可以通过减少来自 MCU 的相关计算负担来提高性能。</p>
             <p>ADC 转换的发起可以有硬件触发和软件触发两种方式</p>
+            <h4 id="硬件触发">硬件触发</h4>
             <p>硬件触发即外部触发，需要使用到定时器来作为触发源，具体触发方式以及触发源选择如下：</p>
             <img class="img" id="img4" src="img4.jpg" alt="ADC 硬件触发方式以及触发源选择">
             <p>函数实现如下：</p>
@@ -171,6 +176,7 @@ int adc_timer_trigger_test(ms_uint32_t exttrig_src)
 
     ms_io_close(fd);
 }</code></pre>
+            <h4 id="软件触发">软件触发</h4>
             <p>使用软件触发则需要将通道对应的IO引脚接地或者接3.3V，对应转换结果为0/fff，即表示ADC转换功能正常。</p>
             <p>代码如下：</p>
             <pre><code>int adc_soft_trigger_test(void)
@@ -292,7 +298,7 @@ int main (int argc, char **argv)
             <p>测试得出 ADC 硬件触发与软件触发功能均正常。</p>
 
             <h3 id="GPIO中断问题">GPIO 中断问题</h3>
-            <p>对于应用开发者，操作系统是不会将中断注册、中断服务接口暴露给其直接使用的，所以对于用户而言，使用读取具备中断功能的 GPIO 的方式是使用具备阻塞功能的 select 接口。</p>
+            <p>对于应用开发者，操作系统是不会将中断注册、中断服务接口暴露给其直接使用的，所以对于用户而言，使用读取具备中断功能的 GPIO 的方式是使用具备阻塞功能的 <code>select</code> 接口。</p>
             <p>示例如下：</p>
             <pre><code>#include &lt;ms_rtos.h&gt;
 

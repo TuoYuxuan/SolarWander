@@ -16,6 +16,8 @@ TuoYuxuan 的个人静态博客。首页是站点入口，地球栏目收录工�
 
 导航在各页共用：Home、Earth、King Kai's Planet、Search。窄屏使用菜单按钮展开同一组链接。
 
+文章页评论使用 giscus，接到本仓库的 GitHub Discussions。每篇文章按页面路径对应一条讨论，分类是 Announcements。
+
 ## 发布
 
 仓库是静态 HTML、CSS 和 JavaScript，没有单独的构建步骤。

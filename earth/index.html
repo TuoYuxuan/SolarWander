@@ -29,6 +29,7 @@
                 <a href="../index.html">Home</a>
                 <a class="is-active" href="./index.html">Earth</a>
                 <a href="../king-kai-planet/index.html">King Kai's Planet</a>
+                <a href="../search/index.html">Search</a>
             </nav>
             <span class="header-ornament" aria-hidden="true">✦ —</span>
         </header>
@@ -37,6 +38,7 @@
             <div class="earth-head">
                 <h1 class="earth-title">地球</h1>
                 <p class="earth-sub">工作随笔</p>
+                <p class="earth-lead"><a href="../search/index.html">搜索这些文章</a></p>
             </div>
 
             <div class="earth-list">
@@ -68,7 +70,14 @@
         </div>
     </section>
 
+    <footer class="site-footer">
+        <p>© <span id="year"></span> TuoYuxuan · Solar Wander</p>
+        <p><a href="https://github.com/tuoyuxuan" target="_blank" rel="noreferrer">GitHub</a></p>
+        <p class="site-footer__license">文章与文字内容采用 <a href="../LICENSE-CC-BY-4.0.txt">CC BY 4.0</a> · 站点代码采用 <a href="../LICENSE.txt">MIT</a></p>
+    </footer>
+
     <script src="../js/script.js"></script>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 
 </html>

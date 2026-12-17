@@ -29,6 +29,7 @@
                 <a class="is-active" href="index.html">Home</a>
                 <a href="earth/index.html">Earth</a>
                 <a href="king-kai-planet/index.html">King Kai's Planet</a>
+                <a href="search/index.html">Search</a>
             </nav>
             <span class="header-ornament" aria-hidden="true">✦ —</span>
         </header>
@@ -36,11 +37,21 @@
         <div class="hero-content">
             <h1 class="hero-title">漫游太阳系</h1>
             <p class="hero-sub">—— ★ Enjoy the trip, I keep running. ★ ——</p>
-            <a class="hero-cta" href="king-kai-planet/index.html">进入界王星 →</a>
+            <div class="hero-ctas">
+                <a class="hero-cta" href="earth/index.html">进入地球 →</a>
+                <a class="hero-cta" href="king-kai-planet/index.html">进入界王星 →</a>
+            </div>
         </div>
     </section>
 
+    <footer class="site-footer">
+        <p>© <span id="year"></span> TuoYuxuan · Solar Wander</p>
+        <p><a href="https://github.com/tuoyuxuan" target="_blank" rel="noreferrer">GitHub</a></p>
+        <p class="site-footer__license">文章与文字内容采用 <a href="LICENSE-CC-BY-4.0.txt">CC BY 4.0</a> · 站点代码采用 <a href="LICENSE.txt">MIT</a></p>
+    </footer>
+
     <script src="js/script.js"></script>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 
 </html>

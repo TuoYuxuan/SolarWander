@@ -36,81 +36,75 @@
 
     <main class="article-shell">
         <div class="article" id="text">
-<h2>SylixOS 不同版本QT程序通过VNC显示</h2>
-                <p class="article-meta">
-                <span class="iconfontmini icon-clock"></span> 2023-02-22 • <span
-                    class="iconfontmini icon-classification"></span>
-                <span class="c">SylixOS</span>-<span class="c">QT</span> • 
-                <span class="iconfontmini icon-tag"></span>
-                <span class="tag">C++</span>
-                <span class="tag">VNC</span>
-                </p>
-                <div>
-                    <h4><b><em>Menu - 目录列表</em></b></h4>
-                    <a class="m" href="#前言">前言</a>
-                    <a class="m" href="#QT4">QT4</a>
-                    <a class="m" href="#QT5">QT5</a>
-                    <a class="m" href="#扩展知识">扩展知识</a>
-                </div>
-                <hr>
-                <br><br>
-                <div class="center info"><em>
-                        <span id="loadingtext"></span>
-                    </em>
-                </div>
-                <br>
-                <h4><a name="前言" href="#前言">#前言</a></h4>
-                <p>
-                    在22年的支持工作中，遇到了SylixOS x64服务器无法识别 USB 设备的情况。为尽快满足客户使用需求，建议客户使用 VNC 调试运行 QT 应用。<br>
-                    这里对具体方法进行记录。<br>
-                </p>
-                <br>
-                <h4><a name="QT4" href="#QT4">#QT4</a></h4>
-				<p>VNC显示：<br>
-				&emsp;&emsp;1.确认应用程序可以正常运行;<br>
-				&emsp;&emsp;2.在SylixOS下设置环境变量QWS_DISPLAY并保存;具体操作步骤如下：<br>
-				       &emsp;&emsp;&emsp;&emsp;a.通过shell界面，env命令查看环境变量；<br>
-				       &emsp;&emsp;&emsp;&emsp;b.设置环境变量QWS_DISPLAY，例如：QWS_DISPLAY=VNC:sylixosfb:/dev/fb0;<br>
-				       &emsp;&emsp;&emsp;&emsp;c.通过命令varsave保存环境变量。<br>
-				&emsp;&emsp;3.再次运行QT4应用即可通过VNC显示。</p>
-                <p> 分辨率修改：可以通过修改系统内meun.lst来设置QT应用显示的分辨率。(QT5分辨率也可通过此方式修改)<br>
-                    meun.lst文件内容如下：<br>
-                    修改如图所示位置为需设置的分辨率，reboot后运行应用即可完成分辨率修改。<br>
-                </p>
-                <img class="img" id="img1" src="img1.jpg">
-                <h4><a name="QT5" href="#QT5">#QT5</a></h4>
-                <p>
-                    VNC显示以及分辨率修改：<br>
-					&emsp;&emsp;1.确认应用程序可以正常运行；<br>
-					&emsp;&emsp;2.在RealEvo-QtSylixOS开发工具中，点击左侧项目->点击构建与运行->选择构建所用的构建套件->点击所选套件下的运行进行配置；
-                <img class="img" id="img2" src="img2.jpg">
-				&emsp;&emsp;3.在参数栏中输入参数-platform VNC:size=1280x800以设置VNC显示以及分辨率。<br>
-				&emsp;&emsp;4.构建运行应用程序即完成设置。
-				</p>
-                <h4><a name="扩展知识" href="#扩展知识">#扩展知识</a></h4>
-				<p>vnc应用程序在Qt安装目录下\qtcreator-3.4.0\SylixOS\tools</p>
-				<hr>
-				<br>
-                <span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0)
-                协议授权。
+            <h2>SylixOS 不同版本QT程序通过VNC显示</h2>
+            <p class="article-meta">
+                <span class="iconfontmini icon-clock"></span> 2023-02-22 • <span class="iconfontmini icon-classification"></span>
+                <span class="c">SylixOS</span>-<span class="c">QT</span> • <span class="iconfontmini icon-tag"></span> <span class="tag">C++</span><span class="tag">VNC</span>
+            </p>
+            <nav class="article-toc" aria-label="目录">
+                <h3>目录列表</h3>
+                <a class="m" href="#前言">前言</a>
+                <a class="m" href="#QT4">QT4</a>
+                <a class="m" href="#QT5">QT5</a>
+                <a class="m" href="#扩展知识">扩展知识</a>
+            </nav>
+            <hr>
 
-                <br><br>
-                <div class="giscus"></div>
-                <script src="https://giscus.app/client.js"
-                    data-repo="TuoYuxuan/SolarWander"
-                    data-repo-id="R_kgDOJACetA"
-                    data-category="Announcements"
-                    data-category-id="DIC_kwDOJACetM4DNsAm"
-                    data-mapping="pathname"
-                    data-strict="0"
-                    data-reactions-enabled="1"
-                    data-emit-metadata="0"
-                    data-input-position="bottom"
-                    data-theme="dark"
-                    data-lang="zh-CN"
-                    crossorigin="anonymous"
-                    async>
-                </script>
+            <h3 id="前言">前言</h3>
+            <p>在22年的支持工作中，遇到了SylixOS x64服务器无法识别 USB 设备的情况。为尽快满足客户使用需求，建议客户使用 VNC 调试运行 QT 应用。</p>
+            <p>这里对具体方法进行记录。</p>
+
+            <h3 id="QT4">QT4</h3>
+            <p>VNC显示：</p>
+            <ol>
+                <li>确认应用程序可以正常运行;</li>
+                <li>在SylixOS下设置环境变量QWS_DISPLAY并保存;具体操作步骤如下：
+                    <ol type="a">
+                        <li>通过shell界面，env命令查看环境变量；</li>
+                        <li>设置环境变量QWS_DISPLAY，例如：QWS_DISPLAY=VNC:sylixosfb:/dev/fb0;</li>
+                        <li>通过命令varsave保存环境变量。</li>
+                    </ol>
+                </li>
+                <li>再次运行QT4应用即可通过VNC显示。</li>
+            </ol>
+            <p>分辨率修改：可以通过修改系统内meun.lst来设置QT应用显示的分辨率。(QT5分辨率也可通过此方式修改)</p>
+            <p>meun.lst文件内容如下：</p>
+            <p>修改如图所示位置为需设置的分辨率，reboot后运行应用即可完成分辨率修改。</p>
+            <img class="img" id="img1" src="img1.jpg" alt="meun.lst 中用于设置 QT 应用显示分辨率的位置">
+
+            <h3 id="QT5">QT5</h3>
+            <p>VNC显示以及分辨率修改：</p>
+            <ol>
+                <li>确认应用程序可以正常运行；</li>
+                <li>在RealEvo-QtSylixOS开发工具中，点击左侧项目-&gt;点击构建与运行-&gt;选择构建所用的构建套件-&gt;点击所选套件下的运行进行配置；
+                    <img class="img" id="img2" src="img2.jpg" alt="RealEvo-QtSylixOS 开发工具中构建与运行的配置界面">
+                </li>
+                <li>在参数栏中输入参数-platform VNC:size=1280x800以设置VNC显示以及分辨率。</li>
+                <li>构建运行应用程序即完成设置。</li>
+            </ol>
+
+            <h3 id="扩展知识">扩展知识</h3>
+            <p>vnc应用程序在Qt安装目录下\qtcreator-3.4.0\SylixOS\tools</p>
+
+            <hr>
+            <p class="article-license"><span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0) 协议授权。</p>
+
+            <div class="giscus"></div>
+            <script src="https://giscus.app/client.js"
+                data-repo="TuoYuxuan/SolarWander"
+                data-repo-id="R_kgDOJACetA"
+                data-category="Announcements"
+                data-category-id="DIC_kwDOJACetM4DNsAm"
+                data-mapping="pathname"
+                data-strict="0"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-input-position="bottom"
+                data-theme="dark"
+                data-lang="zh-CN"
+                crossorigin="anonymous"
+                async>
+            </script>
         </div>
     </main>
 
@@ -125,6 +119,3 @@
 </body>
 
 </html>
-
-
-

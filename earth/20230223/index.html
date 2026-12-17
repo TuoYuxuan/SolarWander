@@ -36,66 +36,57 @@
 
     <main class="article-shell">
         <div class="article" id="text">
-<h2>SylixOS QT应用字体显示问题排查</h2>
-                <p class="article-meta">
-                <span class="iconfontmini icon-clock"></span> 2023-02-23 • <span
-                    class="iconfontmini icon-classification"></span>
+            <h2>SylixOS QT应用字体显示问题排查</h2>
+            <p class="article-meta">
+                <span class="iconfontmini icon-clock"></span> 2023-02-23 • <span class="iconfontmini icon-classification"></span>
                 <span class="c">SylixOS</span>-<span class="c">QT</span>
-                </p>
-                <div>
-                    <h4><b><em>Menu - 目录列表</em></b></h4>
-                    <a class="m" href="#问题描述">问题描述</a>
-                    <a class="m" href="#解决方法">解决方法</a>
-                </div>
-                <hr>
-                <br><br>
-                <div class="center info"><em>
-                        <span id="loadingtext"></span>
-                    </em>
-                </div>
-                <br>
-                <h4><a name="问题描述" href="#问题描述">#问题描述</a></h4>
-                <p>
-                    在22年的支持工作中，遇到了SylixOS 运行QT应用时有字库加载失败的情况。<br>
-					<img class="img" id="img1" src="img1.jpg"><br>
-                    在此记录解决方法。<br>
-                </p>
-                <br>
-                <h4><a name="解决方法" href="#解决方法">#解决方法</a></h4>
-				<p>1.在 SylixOS Shell界面输入env命令，查看环境变量。<br>
-				<pre>
-					<span># 关心以下俩个环境变量是否正确</span>
-					<span>QT_QPA_FONTDIR=/qt/lib/fonts</span>
-					<span>QT_QWS_FONTDIR=/qt/lib/fonts</span>
-				</pre>
-				2.切换到/qt/libs/fonts下查看是否存在字体文件DejaVuSans.ttf。<br><br>
-				3.在环境变量正确以及字体文件存在的情况下可以尝试更换字体文件来解决此问题。<br>
-				注意字体文件需要改名为DejaVuSans.ttf。<br><br>
-				4.更换后设置环境变量，重新运行应用。<br><br>
-				5.如仍然未解决，重新部署QT共享库以及应用依赖的相关库，运行应用即可解决此问题。<br>
-				</p>
-				<hr>
-				<br>
-                <span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0)
-                协议授权。
+            </p>
+            <nav class="article-toc" aria-label="目录">
+                <h3>目录列表</h3>
+                <a class="m" href="#问题描述">问题描述</a>
+                <a class="m" href="#解决方法">解决方法</a>
+            </nav>
+            <hr>
 
-                <br><br>
-                <div class="giscus"></div>
-                <script src="https://giscus.app/client.js"
-                    data-repo="TuoYuxuan/SolarWander"
-                    data-repo-id="R_kgDOJACetA"
-                    data-category="Announcements"
-                    data-category-id="DIC_kwDOJACetM4DNsAm"
-                    data-mapping="pathname"
-                    data-strict="0"
-                    data-reactions-enabled="1"
-                    data-emit-metadata="0"
-                    data-input-position="bottom"
-                    data-theme="dark"
-                    data-lang="zh-CN"
-                    crossorigin="anonymous"
-                    async>
-                </script>
+            <h3 id="问题描述">问题描述</h3>
+            <p>在22年的支持工作中，遇到了SylixOS 运行QT应用时有字库加载失败的情况。</p>
+            <img class="img" id="img1" src="img1.jpg" alt="SylixOS 运行 QT 应用时字库加载失败的界面">
+            <p>在此记录解决方法。</p>
+
+            <h3 id="解决方法">解决方法</h3>
+            <ol>
+                <li>在 SylixOS Shell界面输入env命令，查看环境变量。
+                    <pre><code># 关心以下俩个环境变量是否正确
+QT_QPA_FONTDIR=/qt/lib/fonts
+QT_QWS_FONTDIR=/qt/lib/fonts</code></pre>
+                </li>
+                <li>切换到/qt/libs/fonts下查看是否存在字体文件DejaVuSans.ttf。</li>
+                <li>在环境变量正确以及字体文件存在的情况下可以尝试更换字体文件来解决此问题。
+                    <p>注意字体文件需要改名为DejaVuSans.ttf。</p>
+                </li>
+                <li>更换后设置环境变量，重新运行应用。</li>
+                <li>如仍然未解决，重新部署QT共享库以及应用依赖的相关库，运行应用即可解决此问题。</li>
+            </ol>
+
+            <hr>
+            <p class="article-license"><span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0) 协议授权。</p>
+
+            <div class="giscus"></div>
+            <script src="https://giscus.app/client.js"
+                data-repo="TuoYuxuan/SolarWander"
+                data-repo-id="R_kgDOJACetA"
+                data-category="Announcements"
+                data-category-id="DIC_kwDOJACetM4DNsAm"
+                data-mapping="pathname"
+                data-strict="0"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-input-position="bottom"
+                data-theme="dark"
+                data-lang="zh-CN"
+                crossorigin="anonymous"
+                async>
+            </script>
         </div>
     </main>
 
@@ -110,6 +101,3 @@
 </body>
 
 </html>
-
-
-

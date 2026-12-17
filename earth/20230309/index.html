@@ -36,368 +36,346 @@
 
     <main class="article-shell">
         <div class="article" id="text">
-<br><br><h2>GD32F407 MS-RTOS适配总结</h2>
-                <p class="article-meta">
-                <span class="iconfontmini icon-clock"></span> 2023-03-09 • <span
-                    class="iconfontmini icon-classification"></span>
-                <span class="c">MS-RTOS</span> -<span class="c">驱动</span>-
-					<span class="c">bsp</span> • 
-                <span class="iconfontmini icon-tag"></span>
-                <span class="tag">C</span><span class="tag">CAN</span>
-				<span class="tag">GPIO</span><span class="tag">ADC</span>
-                </p>
-                <div>
-                    <h4><b><em>Menu - 目录列表</em></b></h4>
-                    <a class="m" href="#前言">前言</a>
-                    <a class="m" href="#CAN总线丢帧问题">CAN 总线丢帧问题</a>
-					<a class="m" href="#ADC功能验证问题">ADC 功能验证问题</a>
-                    <a class="m" href="#GPIO中断问题">GPIO 中断问题</a>
-                    <a class="m" href="#IO应用问题">IO 应用问题</a>
-                    <a class="m" href="#多线程优先级">多线程优先级</a>
-					<a class="m" href="#J-Link连接故障排查">J-Link连接故障排查</a>
-                </div>
-                <hr>
-                <h4><a name="前言" href="#前言">前言</a></h4>
-                <p>
-                    这是我第一次接触MS-RTOS这个适用于ARM和C-sky架构由翼辉信息全新设计的一款面向未来物联网和智能设备需求的新一代小型智能物联网操作系统。<br>
-                    本篇文章对于在项目中基于GD32F407ZET6适配MS-RTOS遇到的问题进行汇总记录。
-                </p>
-                <br>
-                <h4><a name="CAN总线丢帧问题" href="#CAN总线丢帧问题">CAN 总线丢帧问题</a></h4>
-                <p>
-					CAN（Controller Area Network）总线是一种可以在无主机情况下实现微处理器或者设备之间相互通信的总线标准。<br><br>
-					在 GD32F407ZET6 芯片上 CAN 总线控制器作为 CAN 网络接口，遵循 CAN 总线协议 2.0A 和 2.0B。CAN 总线控制器可以处理总线上的数据收发并具有 28 个过滤器，过滤器用于筛选并接收用户需要的消息。用户可以通过 3 个发送邮箱将待发送数据传输至总线，邮箱发送的顺序由发送调度器决定。并通过 2 个深度为 3 的接收 FIFO 获取总线上的数据，接收 FIFO 的管理完全由硬件控制。同时 CAN 总线控制器硬件支持时间触发通信（Time-trigger communication）功能。<br><br>
-					在驱动实现后，测试过程中发现，标准帧以及扩展帧的情况下，接受均有丢帧的情况发生。<br>
-                    <img class="img" id="img1" src="img1.jpg"><br>
-					调试查看测试结果后，发现不同波特率下丢弃的帧，帧ID为固定的值。故怀疑问题出在驱动代码<br>
-					在 MS-RTOS 创建 CAN 设备的函数 gd32_can_dev_create 里发现了对于 CAN 和 CAN 滤波器的配置代码，对照手册后发现，问题出在函数__can_filter_init <br>
-					<img class="img" id="img2" src="img2.jpg"><br>
-					在函数__can_filter_init中，对于 CAN 滤波器的掩码模式和列表模式的过滤器数据寄存器值配置有误，应均设置为0 <br>
-                    <img class="img" id="img3" src="img3.jpg"><br>
-					修改后测试，CAN 通信再无丢帧现象发生<br>
-				</p>
-				<h4><a name="ADC功能验证问题" href="#ADC功能验证问题">ADC 功能验证问题</a></h4>
-				<p>
-					在GD32F407ZET6芯片上集成了 12 位逐次逼近式模数转换器模块（ADC），可以采样来自于 16 个外部通道和 2 个内部通道和一个电池电压（VBAT）通道的模拟信号。这 19 个 ADC 采样通道都支持多种运行模式，采样转换后，转换结果可以按照最低有效位对齐或最高有效位对齐的方式保存在相应的数据寄存器中。片上的硬件过采样机制可以通过减少来自 MCU 的相关计算负担来提高性能。<br>
-				    <br>
-					ADC 转换的发起可以有硬件触发和软件触发两种方式<br>
-					硬件触发即外部触发，需要使用到定时器来作为触发源，具体触发方式以及触发源选择如下：<br>
-					<img class="img" id="img4" src="img4.jpg"><br>
-					函数实现如下：<br>
-					<pre>
-						<span>/*</span>
-						<span> * 使用定时器做触发源</span>
-						<span> */</span>
-						<span>void timer_pwm_output_test (char *timer_path, ms_uint8_t pwm_ch, ms_uint8_t event_trig)</span>
-						<span>{</span>
-						<span>    int                 fd;</span>
-						<span>    config_timer_t      timer_cfg;</span>
-						<span>    config_pwm_for_ad_t config_pwm_for_ad;</span></span>
-						<span>    int                 res;</span>
-						<span></span>
-						<span>    fd = ms_io_open(timer_path, O_RDWR, 0666);</span>
-						<span>    if (fd < 0) {</span>
-						<span>        ms_printf("open error!\n");</span>
-						<span>        return MS_ERR;</span>
-						<span>    }</span>
-						<span></span>
-						<span>    timer_cfg.psc               = 0;                                    /*  0x0000 and 0xFFFF           */</span>
-						<span>    timer_cfg.intval            = 10000 - 1;                            /*  0x0000 and 0xFFFF           */</span>
-						<span>    config_pwm_for_ad.compare   = 1000;</span>
-						<span></span>
-						<span>    timer_cfg.count_mod  = 0;</span>
-						<span>    res = ms_io_ioctl(fd, CMD_TIMER_CONFIG, &timer_cfg);</span>
-						<span>    ms_printf("CMD_TIMER_CONFIG: %d\n", res);</span>
-						<span></span>
-						<span>    res = ms_io_ioctl(fd, CMD_TIMER_START, MS_NULL);</span>
-						<span>    ms_printf("CMD_TIMER_START: %d\n", res);</span>
-						<span></span>
-						<span>    /*</span>
-						<span>     * 占空比 = compare / (intval + 1) * 100%</span>
-						<span>     */</span>
-						<span>    config_pwm_for_ad.pwm_en        = MS_TRUE;</span>
-						<span>    config_pwm_for_ad.polarity      = 1;</span>
-						<span>    config_pwm_for_ad.pwm_ch        = pwm_ch;</span>
-						<span>    config_pwm_for_ad.trigger_event = event_trig;</span>
-						<span>    res = ms_io_ioctl(fd, CMD_TIMER_WAVE_SET_FOR_ADC, &config_pwm_for_ad);</span>
-						<span>    ms_printf("CMD_TIMER_WAVE_SET_FOR_ADC: %d\n", res);</span>
-						<span>}</span>
-						<span></span>
-						<span>int adc_timer_trigger_test(ms_uint32_t exttrig_src)</span>
-						<span>{</span>
-						<span>    int             fd;</span>
-						<span>    int             ret;</span>
-						<span>    int             i;</span>
-						<span>    size_t          len;</span>
-						<span>    config_adc_t    config;</span>
-						<span>    ms_uint16_t     val[16];</span>
-						<span>    int             count;</span>
-						<span>    int             res;</span>
-						<span></span>
-						<span>   fd = ms_io_open("/dev/adc1", O_RDWR, 0666);</span>
-						<span>    if (fd < 0) {</span>
-						<span>        ms_printf("open error!\n");</span>
-						<span>        return MS_ERR;</span>
-						<span>    }</span>
-						<span></span>
-						<span>    res = ms_io_ioctl(fd, CMD_ADC_STOP, MS_NULL);</span>
-						<span>    ms_printf("CMD_ADC_STOP: %d\n", res);</span>
-						<span></span>
-						<span>    config.conv_length = MS_ARRAY_SIZE(sequence);</span>
-						<span>    for (i = 0; i < config.conv_length; i++) {</span>
-						<span>        config.conv_seq[i] = sequence[i].channel;              //填写采集序列, 最长不能超过 16 个</span>
-						<span>    }</span>
-						<span>    config.exttrig_src  = exttrig_src;</span>
-						<span></span>
-						<span>    ret = ms_io_ioctl(fd, CMD_ADC_CONFIG, &config);</span>
-						<span>    if (ret < 0) {</span>
-						<span>       ms_printf("adc config error!\n");</span>
-						<span>       return MS_ERR;</span>
-						<span>    }</span>
-						<span></span>
-						<span>    count = 0;</span>
-						<span>    while (1) {</span>
-						<span>        /*</span>
-						<span>         * 用外部触发采集,c重新配置一次触发</span>
-						<span>        */</span>
-						<span>        len = 0;</span>
-						<span>        while (len < config.conv_length * sizeof(ms_uint16_t)) {</span>
-						<span>            ret = ms_io_read(fd, (ms_ptr_t)&val, config.conv_length * sizeof(ms_uint16_t) - len);</span>
-						<span>            len += ret;</span>
-						<span>        }</span>
-						<span>#if 1</span>
-						<span>        /*</span>
-						<span>         * 频率过高时，需要取消打印</span>
-						<span>         */</span>
-						<span>        count++;</span>
-						<span>        if (count == 1) {</span>
-						<span>            count = 0;</span>
-						<span>            ms_printf("read:\n");</span>
-						<span>            for (i = 0; i < config.conv_length; i++) {</span>
-						<span>                ms_printf("[%s] = %x,", sequence[i].desc,  val[i]);</span>
-						<span>                ms_printf("(%f)\n", (float)val[i] * 3.3 / 4096.0);</span>
-						<span>            }</span>
-						<span>            ms_printf("\n\n");</span>
-						<span>        }</span>
-						<span>#endif</span>
-						<span>    }</span>
-						<span></span>
-						<span>    ms_io_close(fd);</span>
-						<span>}</span>
-					</pre>
-					使用软件触发则需要将通道对应的IO引脚接地或者接3.3V，对应转换结果为0/fff，即表示ADC转换功能正常。<br>
-					代码如下：<br>
-					<pre>
-						<span>int adc_soft_trigger_test(void)</span>
-						<span>{</span>
-						<span>    /*</span>
-						<span>     *  将通道对应引脚接到 0V - 3.3V 的电压上, 输出的值应该为 0 - 4095</span>
-						<span>     */</span>
-						<span></span>
-						<span>    int fd;</span>
-						<span>    int ret;</span>
-						<span>    config_adc_t  config;</span>
-						<span>    ms_uint16_t value[16] = {0};</span>
-						<span>    int i;</span>
-						<span></span>
-						<span>    fd = ms_io_open("/dev/adc1", O_RDWR, 0666);</span>
-						<span>    if (fd < 0) {</span>
-						<span>        ms_printf("open error!\n");</span>
-						<span>        return MS_ERR;</span>
-						<span>    }</span>
-						<span></span>
-						<span>    ret = ms_io_ioctl(fd, CMD_ADC_STOP, MS_NULL);</span>
-						<span>    ms_printf("CMD_ADC_STOP: %d\n", ret);</span></span>
-						<span>    /*</span>
-						<span>     * 配置规则组</span>
-						<span>     */</span>
-						<span>    config.conv_length = MS_ARRAY_SIZE(sequence);</span>
-						<span>     for (i = 0; i < config.conv_length; i++) {</span>
-						<span>         config.conv_seq[i] = sequence[i].channel;             //填写采集序列, 最长不能超过 16 个</span>
-						<span>     }</span>
-						<span>    config.exttrig_src  = ADC_EXTTRIG_SRC_NONE;</span>
-						<span>    ret = ms_io_ioctl(fd, CMD_ADC_CONFIG, &config);</span>
-						<span>    if (ret < 0) {</span>
-						<span>        ms_printf("adc config error!\n");</span>
-						<span>        return MS_ERR;</span>
-						<span>    }</span>
-						<span></span>
-						<span>    int count = 0;</span>
-						<span>    while (1) {</span>
-						<span></span>
-						<span>        /*</span>
-						<span>        * 不用定时器，使用软件手动触发（每 10ms 触发一次）</span>
-						<span>         */</span>
-						<span>        ms_io_ioctl(fd, CMD_ADC_SOFT_TRIG, &config);</span>
-						<span>        ms_thread_sleep_ms(1000);</span>
-						<span>        ms_io_read(fd, (ms_ptr_t)&value, config.conv_length * sizeof(ms_uint16_t));</span>
-						<span>        count++;</span>
-						<span>        if (count == 1) {</span>
-						<span>            count = 0;</span>
-						<span>            ms_printf("read:\n");</span>
-						<span>            for (i = 0; i < config.conv_length; i++) {</span>
-						<span>                ms_printf("[%s] = %x,", sequence[i].desc, value[i]);</span>
-						<span>                ms_printf("(%f)\n", (float)value[i] * 3.3 / 4096.0);</span>
-						<span>            }</span>
-						<span>            ms_printf("\n\n");</span>
-						<span>        }</span>
-						<span>    }</span>
-						<span></span>
-						<span>    while(1) {</span>
-						<span>        ms_thread_sleep_ms(1000);</span>
-						<span>    }</span>
-						<span>    ms_io_close(fd);</span>
-						<span>}</span>
-						<span></span>
-						<span></span></span>
-						<span>int main (int argc, char **argv)</span></span>
-						<span>{</span></span>
-						<span>    /*</span></span>
-						<span>     *              通道号     外部引脚    有权使用的ADC    功能</span></span>
-						<span>     *  channel     0          PA0         ADC 1</span></span>
-						<span>     *  channel     1          PA1         ADC 1</span></span>
-						<span>     *  channel     2          PA2         ADC 1</span>
-						<span>     *  channel     3          PA3         ADC 1</span></span>
-						<span>     *  channel     4          PA4         ADC 1</span></span>
-						<span>     *  channel     5          PA5         ADC 1</span></span>
-						<span>     *  channel     6          PA6         ADC 1</span></span>
-						<span>     *  channel     7          PA7         ADC 1</span></span>
-						<span>     *  channel     8          PB0         ADC 1</span></span>
-						<span>     *  channel     9          PB1         ADC 1</span></span>
-						<span>     *  channel     10         PC0         ADC 1</span></span>
-						<span>     *  channel     11         PC1         ADC 1</span></span>
-						<span>     *  channel     12         PC2         ADC 1</span></span>
-						<span>     *  channel     13         PC3         ADC 1</span></span>
-						<span>     *  channel     14         PC4         ADC 1</span></span>
-						<span>     *  channel     15         PC5         ADC 1</span></span>
-						<span>     *</span></span>
-						<span>     *  捕获值 0x0000 - 0x0fff 即 (0V - 3.3V)</span></span>
-						<span>     */</span>
-						<span></span>
-						<span>    /*</span>
-						<span>     * 手动触发每次采集: 每 10ms, 执行一次 CMD_ADC_SOFT_TRIG</span>
-						<span>    */</span>
-						<span>    adc_soft_trigger_test();</span>
-						<span></span>
-						<span>   /*</span>
-						<span>     * 在 pwm 波上升沿触发 ad 采集， 一次采集 16 路 (注意 adc2 有几个通道无法采集)</span>
-						<span>    */</span>
-						<span>//    char timer_path[] = "/dev/timer1";</span>
-						<span>//    ms_uint8_t pwm_ch = 1;</span>
-						<span>//    ms_uint8_t event_trig = EVENT_CC1;</span>
-						<span>//    ms_uint32_t exttrig_src = ADC_EXTTRIG_SRC_T1_CH1;</span>
-						<span></span>
-						<span>//    char timer_path[] = "/dev/timer1";</span>
-						<span>//    ms_uint8_t pwm_ch = 2;</span>
-						<span>//    ms_uint8_t event_trig = EVENT_CC2;</span>
-						<span>//    ms_uint32_t exttrig_src = ADC_EXTTRIG_SRC_T1_CH2;</span>
-						<span></span>
-						<span>//    char timer_path[] = "/dev/timer1";</span>
-						<span>//    ms_uint8_t pwm_ch = 3;</span>
-						<span>//    ms_uint8_t event_trig = EVENT_CC3;</span>
-						<span>//    ms_uint32_t exttrig_src = ADC_EXTTRIG_SRC_T1_CH3;</span>
-						<span></span>
-						<span>//    timer_pwm_output_test(timer_path, pwm_ch, event_trig);</span>
-						<span>//    adc_timer_trigger_test(exttrig_src);</span>
-						<span>    return  (0);</span>
-						<span>}</span>
-					</pre>
-					软件触发程序测试结果如下：<br>
-					<img class="img" id="img5" src="img5.jpg"><br>
-					<img class="img" id="img6" src="img6.jpg"><br>
-					测试得出 ADC 硬件触发与软件触发功能均正常。
-				</p>
-				<h4><a name="GPIO中断问题" href="#GPIO中断问题">GPIO 中断问题</a></h4>
-				<p>
-				    对于应用开发者，操作系统是不会将中断注册、中断服务接口暴露给其直接使用的，所以对于用户而言，使用读取具备中断功能的 GPIO 的方式是使用具备阻塞功能的 select 接口。<br>
-                    示例如下：
-					<pre>
-						<span>#include &lt;ms_rtos.h&gt;</span>
-						<span></span>
-						<span>#define LED1_GPIO_DEV_FILE   "/dev/led1"</span>
-						<span>#define KEY1_GPIO_DEV_FILE   "/dev/key1"</span>
-						<span></span>
-						<span>int main (int argc, char **argv)</span>
-						<span>{</span>
-						<span>    int             ret;</span>
-						<span>    int             fd_key,fd_led;</span>
-						<span>    ms_gpio_param_t param;</span>
-						<span>    ms_fd_set_t     efds;</span>
-						<span>    ms_timeval_t    tv;</span>
-						<span>    ms_bool_t       var;</span>
-						<span></span>
-						<span>    fd_led = ms_io_open(LED1_GPIO_DEV_FILE, O_RDWR, 0666);</span>
-						<span></span>
-						<span>    param.mode  = MS_GPIO_MODE_OUTPUT_PP;</span>
-						<span>    param.pull  = MS_GPIO_PULL_NONE;</span>
-						<span>    param.speed = MS_GPIO_SPEED_HIGH;</span>
-						<span>    ms_io_ioctl(fd_led, MS_GPIO_CMD_SET_PARAM, &param);</span>
-						<span></span>
-						<span>    fd_key = ms_io_open(KEY1_GPIO_DEV_FILE, O_RDONLY, 0666);</span>
-						<span>    if (fd_key < 0) {</span>
-						<span>       ms_printf("[error]: open device file %s failed!\n", KEY1_GPIO_DEV_FILE);</span>
-						<span>        return  (MS_NULL);</span>
-						<span>    }</span>
-						<span></span>
-						<span>    param.mode  = MS_GPIO_MODE_IRQ_FALLING;</span>
-						<span>    param.pull  = MS_GPIO_PULL_NONE;</span>
-						<span>    param.speed = MS_GPIO_SPEED_HIGH;</span>
-						<span>    ms_io_ioctl(fd_key, MS_GPIO_CMD_SET_PARAM, &param);</span>
-						<span></span>
-						<span>    FD_ZERO(&efds);</span>
-						<span></span>
-						<span>    while (1) {</span>
-						<span>        FD_SET(fd_key, &efds);</span>
-						<span>        tv.tv_sec  = 2;</span>
-						<span>        tv.tv_usec = 0;</span>
-						<span></span>
-						<span>        ret = ms_io_select(fd_key + 1, &efds, NULL, NULL, &tv);</span>
-						<span>        if (ret == 1) {</span>
-						<span>            ms_io_read(fd_led,&var,sizeof(ms_uint8_t));</span>
-						<span>            ms_printf("value1 : %d\n", var);</span>
-						<span>            if(var == 1){</span>
-						<span>                var = 0;</span>
-						<span>            }else{</span>
-						<span>                var = ~var;</span>
-						<span>            }</span>
-						<span>            ms_printf("value2 : %d\n", var);</span>
-						<span>            ms_io_write(fd_led,&var,sizeof(ms_uint8_t));</span>
-						<span>            usleep(1000 * 1000);</span>
-						<span>        } else if (ret < 0) {</span>
-						<span>            ms_printf("select error!\n");</span>
-						<span>            break;</span>
-						<span>        }</span>
-						<span>    }</span>
-						<span></span>
-						<span>    ms_io_close(fd_key);</span>
-						<span>    ms_io_close(fd_led);</span>
-						<span></span>
-						<span>    return  (0);</span>
-						<span>}</span>
-					</pre>
-				</p>
-				<hr>
-                <br>
-                <span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0)
-                协议授权。
+            <h2>GD32F407 MS-RTOS适配总结</h2>
+            <p class="article-meta">
+                <span class="iconfontmini icon-clock"></span> 2023-03-09 • <span class="iconfontmini icon-classification"></span>
+                <span class="c">MS-RTOS</span>-<span class="c">驱动</span>-<span class="c">bsp</span> • <span class="iconfontmini icon-tag"></span> <span class="tag">C</span><span class="tag">CAN</span><span class="tag">GPIO</span><span class="tag">ADC</span>
+            </p>
+            <nav class="article-toc" aria-label="目录">
+                <h3>目录列表</h3>
+                <a class="m" href="#前言">前言</a>
+                <a class="m" href="#CAN总线丢帧问题">CAN 总线丢帧问题</a>
+                <a class="m" href="#ADC功能验证问题">ADC 功能验证问题</a>
+                <a class="m" href="#GPIO中断问题">GPIO 中断问题</a>
+            </nav>
+            <hr>
 
-                <br><br>
-                <div class="giscus"></div>
-                <script src="https://giscus.app/client.js"
-                    data-repo="TuoYuxuan/SolarWander"
-                    data-repo-id="R_kgDOJACetA"
-                    data-category="Announcements"
-                    data-category-id="DIC_kwDOJACetM4DNsAm"
-                    data-mapping="pathname"
-                    data-strict="0"
-                    data-reactions-enabled="1"
-                    data-emit-metadata="0"
-                    data-input-position="bottom"
-                    data-theme="dark"
-                    data-lang="zh-CN"
-                    crossorigin="anonymous"
-                    async>
-                </script>
+            <h3 id="前言">前言</h3>
+            <p>这是我第一次接触MS-RTOS这个适用于ARM和C-sky架构由翼辉信息全新设计的一款面向未来物联网和智能设备需求的新一代小型智能物联网操作系统。</p>
+            <p>本篇文章对于在项目中基于GD32F407ZET6适配MS-RTOS遇到的问题进行汇总记录。</p>
+
+            <h3 id="CAN总线丢帧问题">CAN 总线丢帧问题</h3>
+            <p>CAN（Controller Area Network）总线是一种可以在无主机情况下实现微处理器或者设备之间相互通信的总线标准。</p>
+            <p>在 GD32F407ZET6 芯片上 CAN 总线控制器作为 CAN 网络接口，遵循 CAN 总线协议 2.0A 和 2.0B。CAN 总线控制器可以处理总线上的数据收发并具有 28 个过滤器，过滤器用于筛选并接收用户需要的消息。用户可以通过 3 个发送邮箱将待发送数据传输至总线，邮箱发送的顺序由发送调度器决定。并通过 2 个深度为 3 的接收 FIFO 获取总线上的数据，接收 FIFO 的管理完全由硬件控制。同时 CAN 总线控制器硬件支持时间触发通信（Time-trigger communication）功能。</p>
+            <p>在驱动实现后，测试过程中发现，标准帧以及扩展帧的情况下，接受均有丢帧的情况发生。</p>
+            <img class="img" id="img1" src="img1.jpg" alt="CAN 总线丢帧测试结果">
+            <p>调试查看测试结果后，发现不同波特率下丢弃的帧，帧ID为固定的值。故怀疑问题出在驱动代码</p>
+            <p>在 MS-RTOS 创建 CAN 设备的函数 gd32_can_dev_create 里发现了对于 CAN 和 CAN 滤波器的配置代码，对照手册后发现，问题出在函数__can_filter_init</p>
+            <img class="img" id="img2" src="img2.jpg" alt="gd32_can_dev_create 中的 CAN 与滤波器配置">
+            <p>在函数__can_filter_init中，对于 CAN 滤波器的掩码模式和列表模式的过滤器数据寄存器值配置有误，应均设置为0</p>
+            <img class="img" id="img3" src="img3.jpg" alt="__can_filter_init 中的滤波器数据寄存器配置">
+            <p>修改后测试，CAN 通信再无丢帧现象发生</p>
+
+            <h3 id="ADC功能验证问题">ADC 功能验证问题</h3>
+            <p>在GD32F407ZET6芯片上集成了 12 位逐次逼近式模数转换器模块（ADC），可以采样来自于 16 个外部通道和 2 个内部通道和一个电池电压（VBAT）通道的模拟信号。这 19 个 ADC 采样通道都支持多种运行模式，采样转换后，转换结果可以按照最低有效位对齐或最高有效位对齐的方式保存在相应的数据寄存器中。片上的硬件过采样机制可以通过减少来自 MCU 的相关计算负担来提高性能。</p>
+            <p>ADC 转换的发起可以有硬件触发和软件触发两种方式</p>
+            <p>硬件触发即外部触发，需要使用到定时器来作为触发源，具体触发方式以及触发源选择如下：</p>
+            <img class="img" id="img4" src="img4.jpg" alt="ADC 硬件触发方式以及触发源选择">
+            <p>函数实现如下：</p>
+            <pre><code>/*
+ * 使用定时器做触发源
+ */
+void timer_pwm_output_test (char *timer_path, ms_uint8_t pwm_ch, ms_uint8_t event_trig)
+{
+    int                 fd;
+    config_timer_t      timer_cfg;
+    config_pwm_for_ad_t config_pwm_for_ad;
+    int                 res;
+
+    fd = ms_io_open(timer_path, O_RDWR, 0666);
+    if (fd &lt; 0) {
+        ms_printf("open error!\n");
+        return MS_ERR;
+    }
+
+    timer_cfg.psc               = 0;                                    /*  0x0000 and 0xFFFF           */
+    timer_cfg.intval            = 10000 - 1;                            /*  0x0000 and 0xFFFF           */
+    config_pwm_for_ad.compare   = 1000;
+
+    timer_cfg.count_mod  = 0;
+    res = ms_io_ioctl(fd, CMD_TIMER_CONFIG, &amp;timer_cfg);
+    ms_printf("CMD_TIMER_CONFIG: %d\n", res);
+
+    res = ms_io_ioctl(fd, CMD_TIMER_START, MS_NULL);
+    ms_printf("CMD_TIMER_START: %d\n", res);
+
+    /*
+     * 占空比 = compare / (intval + 1) * 100%
+     */
+    config_pwm_for_ad.pwm_en        = MS_TRUE;
+    config_pwm_for_ad.polarity      = 1;
+    config_pwm_for_ad.pwm_ch        = pwm_ch;
+    config_pwm_for_ad.trigger_event = event_trig;
+    res = ms_io_ioctl(fd, CMD_TIMER_WAVE_SET_FOR_ADC, &amp;config_pwm_for_ad);
+    ms_printf("CMD_TIMER_WAVE_SET_FOR_ADC: %d\n", res);
+}
+
+int adc_timer_trigger_test(ms_uint32_t exttrig_src)
+{
+    int             fd;
+    int             ret;
+    int             i;
+    size_t          len;
+    config_adc_t    config;
+    ms_uint16_t     val[16];
+    int             count;
+    int             res;
+
+   fd = ms_io_open("/dev/adc1", O_RDWR, 0666);
+    if (fd &lt; 0) {
+        ms_printf("open error!\n");
+        return MS_ERR;
+    }
+
+    res = ms_io_ioctl(fd, CMD_ADC_STOP, MS_NULL);
+    ms_printf("CMD_ADC_STOP: %d\n", res);
+
+    config.conv_length = MS_ARRAY_SIZE(sequence);
+    for (i = 0; i &lt; config.conv_length; i++) {
+        config.conv_seq[i] = sequence[i].channel;              //填写采集序列, 最长不能超过 16 个
+    }
+    config.exttrig_src  = exttrig_src;
+
+    ret = ms_io_ioctl(fd, CMD_ADC_CONFIG, &amp;config);
+    if (ret &lt; 0) {
+       ms_printf("adc config error!\n");
+       return MS_ERR;
+    }
+
+    count = 0;
+    while (1) {
+        /*
+         * 用外部触发采集,c重新配置一次触发
+        */
+        len = 0;
+        while (len &lt; config.conv_length * sizeof(ms_uint16_t)) {
+            ret = ms_io_read(fd, (ms_ptr_t)&amp;val, config.conv_length * sizeof(ms_uint16_t) - len);
+            len += ret;
+        }
+#if 1
+        /*
+         * 频率过高时，需要取消打印
+         */
+        count++;
+        if (count == 1) {
+            count = 0;
+            ms_printf("read:\n");
+            for (i = 0; i &lt; config.conv_length; i++) {
+                ms_printf("[%s] = %x,", sequence[i].desc,  val[i]);
+                ms_printf("(%f)\n", (float)val[i] * 3.3 / 4096.0);
+            }
+            ms_printf("\n\n");
+        }
+#endif
+    }
+
+    ms_io_close(fd);
+}</code></pre>
+            <p>使用软件触发则需要将通道对应的IO引脚接地或者接3.3V，对应转换结果为0/fff，即表示ADC转换功能正常。</p>
+            <p>代码如下：</p>
+            <pre><code>int adc_soft_trigger_test(void)
+{
+    /*
+     *  将通道对应引脚接到 0V - 3.3V 的电压上, 输出的值应该为 0 - 4095
+     */
+
+    int fd;
+    int ret;
+    config_adc_t  config;
+    ms_uint16_t value[16] = {0};
+    int i;
+
+    fd = ms_io_open("/dev/adc1", O_RDWR, 0666);
+    if (fd &lt; 0) {
+        ms_printf("open error!\n");
+        return MS_ERR;
+    }
+
+    ret = ms_io_ioctl(fd, CMD_ADC_STOP, MS_NULL);
+    ms_printf("CMD_ADC_STOP: %d\n", ret);
+    /*
+     * 配置规则组
+     */
+    config.conv_length = MS_ARRAY_SIZE(sequence);
+     for (i = 0; i &lt; config.conv_length; i++) {
+         config.conv_seq[i] = sequence[i].channel;             //填写采集序列, 最长不能超过 16 个
+     }
+    config.exttrig_src  = ADC_EXTTRIG_SRC_NONE;
+    ret = ms_io_ioctl(fd, CMD_ADC_CONFIG, &amp;config);
+    if (ret &lt; 0) {
+        ms_printf("adc config error!\n");
+        return MS_ERR;
+    }
+
+    int count = 0;
+    while (1) {
+
+        /*
+        * 不用定时器，使用软件手动触发（每 10ms 触发一次）
+         */
+        ms_io_ioctl(fd, CMD_ADC_SOFT_TRIG, &amp;config);
+        ms_thread_sleep_ms(1000);
+        ms_io_read(fd, (ms_ptr_t)&amp;value, config.conv_length * sizeof(ms_uint16_t));
+        count++;
+        if (count == 1) {
+            count = 0;
+            ms_printf("read:\n");
+            for (i = 0; i &lt; config.conv_length; i++) {
+                ms_printf("[%s] = %x,", sequence[i].desc, value[i]);
+                ms_printf("(%f)\n", (float)value[i] * 3.3 / 4096.0);
+            }
+            ms_printf("\n\n");
+        }
+    }
+
+    while(1) {
+        ms_thread_sleep_ms(1000);
+    }
+    ms_io_close(fd);
+}
+
+
+int main (int argc, char **argv)
+{
+    /*
+     *              通道号     外部引脚    有权使用的ADC    功能
+     *  channel     0          PA0         ADC 1
+     *  channel     1          PA1         ADC 1
+     *  channel     2          PA2         ADC 1
+     *  channel     3          PA3         ADC 1
+     *  channel     4          PA4         ADC 1
+     *  channel     5          PA5         ADC 1
+     *  channel     6          PA6         ADC 1
+     *  channel     7          PA7         ADC 1
+     *  channel     8          PB0         ADC 1
+     *  channel     9          PB1         ADC 1
+     *  channel     10         PC0         ADC 1
+     *  channel     11         PC1         ADC 1
+     *  channel     12         PC2         ADC 1
+     *  channel     13         PC3         ADC 1
+     *  channel     14         PC4         ADC 1
+     *  channel     15         PC5         ADC 1
+     *
+     *  捕获值 0x0000 - 0x0fff 即 (0V - 3.3V)
+     */
+
+    /*
+     * 手动触发每次采集: 每 10ms, 执行一次 CMD_ADC_SOFT_TRIG
+    */
+    adc_soft_trigger_test();
+
+   /*
+     * 在 pwm 波上升沿触发 ad 采集， 一次采集 16 路 (注意 adc2 有几个通道无法采集)
+    */
+//    char timer_path[] = "/dev/timer1";
+//    ms_uint8_t pwm_ch = 1;
+//    ms_uint8_t event_trig = EVENT_CC1;
+//    ms_uint32_t exttrig_src = ADC_EXTTRIG_SRC_T1_CH1;
+
+//    char timer_path[] = "/dev/timer1";
+//    ms_uint8_t pwm_ch = 2;
+//    ms_uint8_t event_trig = EVENT_CC2;
+//    ms_uint32_t exttrig_src = ADC_EXTTRIG_SRC_T1_CH2;
+
+//    char timer_path[] = "/dev/timer1";
+//    ms_uint8_t pwm_ch = 3;
+//    ms_uint8_t event_trig = EVENT_CC3;
+//    ms_uint32_t exttrig_src = ADC_EXTTRIG_SRC_T1_CH3;
+
+//    timer_pwm_output_test(timer_path, pwm_ch, event_trig);
+//    adc_timer_trigger_test(exttrig_src);
+    return  (0);
+}</code></pre>
+            <p>软件触发程序测试结果如下：</p>
+            <img class="img" id="img5" src="img5.jpg" alt="软件触发程序测试结果">
+            <img class="img" id="img6" src="img6.jpg" alt="软件触发程序测试结果">
+            <p>测试得出 ADC 硬件触发与软件触发功能均正常。</p>
+
+            <h3 id="GPIO中断问题">GPIO 中断问题</h3>
+            <p>对于应用开发者，操作系统是不会将中断注册、中断服务接口暴露给其直接使用的，所以对于用户而言，使用读取具备中断功能的 GPIO 的方式是使用具备阻塞功能的 select 接口。</p>
+            <p>示例如下：</p>
+            <pre><code>#include &lt;ms_rtos.h&gt;
+
+#define LED1_GPIO_DEV_FILE   "/dev/led1"
+#define KEY1_GPIO_DEV_FILE   "/dev/key1"
+
+int main (int argc, char **argv)
+{
+    int             ret;
+    int             fd_key,fd_led;
+    ms_gpio_param_t param;
+    ms_fd_set_t     efds;
+    ms_timeval_t    tv;
+    ms_bool_t       var;
+
+    fd_led = ms_io_open(LED1_GPIO_DEV_FILE, O_RDWR, 0666);
+
+    param.mode  = MS_GPIO_MODE_OUTPUT_PP;
+    param.pull  = MS_GPIO_PULL_NONE;
+    param.speed = MS_GPIO_SPEED_HIGH;
+    ms_io_ioctl(fd_led, MS_GPIO_CMD_SET_PARAM, &amp;param);
+
+    fd_key = ms_io_open(KEY1_GPIO_DEV_FILE, O_RDONLY, 0666);
+    if (fd_key &lt; 0) {
+       ms_printf("[error]: open device file %s failed!\n", KEY1_GPIO_DEV_FILE);
+        return  (MS_NULL);
+    }
+
+    param.mode  = MS_GPIO_MODE_IRQ_FALLING;
+    param.pull  = MS_GPIO_PULL_NONE;
+    param.speed = MS_GPIO_SPEED_HIGH;
+    ms_io_ioctl(fd_key, MS_GPIO_CMD_SET_PARAM, &amp;param);
+
+    FD_ZERO(&amp;efds);
+
+    while (1) {
+        FD_SET(fd_key, &amp;efds);
+        tv.tv_sec  = 2;
+        tv.tv_usec = 0;
+
+        ret = ms_io_select(fd_key + 1, &amp;efds, NULL, NULL, &amp;tv);
+        if (ret == 1) {
+            ms_io_read(fd_led,&amp;var,sizeof(ms_uint8_t));
+            ms_printf("value1 : %d\n", var);
+            if(var == 1){
+                var = 0;
+            }else{
+                var = ~var;
+            }
+            ms_printf("value2 : %d\n", var);
+            ms_io_write(fd_led,&amp;var,sizeof(ms_uint8_t));
+            usleep(1000 * 1000);
+        } else if (ret &lt; 0) {
+            ms_printf("select error!\n");
+            break;
+        }
+    }
+
+    ms_io_close(fd_key);
+    ms_io_close(fd_led);
+
+    return  (0);
+}</code></pre>
+
+            <hr>
+            <p class="article-license"><span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0) 协议授权。</p>
+
+            <div class="giscus"></div>
+            <script src="https://giscus.app/client.js"
+                data-repo="TuoYuxuan/SolarWander"
+                data-repo-id="R_kgDOJACetA"
+                data-category="Announcements"
+                data-category-id="DIC_kwDOJACetM4DNsAm"
+                data-mapping="pathname"
+                data-strict="0"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-input-position="bottom"
+                data-theme="dark"
+                data-lang="zh-CN"
+                crossorigin="anonymous"
+                async>
+            </script>
         </div>
     </main>
 
@@ -412,6 +390,3 @@
 </body>
 
 </html>
-
-
-

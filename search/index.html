@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>搜索 | 漫游太阳系</title>
+    <meta name="description" content="检索地球栏目的工作随笔">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&family=ZCOOL+XiaoWei&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="manifest" href="../site.webmanifest">
+    <link rel="icon" href="../favicon.ico">
+</head>
+
+<body>
+    <div class="stars" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <a class="brand" href="../index.html">
+            <span class="brand-mark" aria-hidden="true">☀</span>
+            <span>Solar Wander</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
+        <nav class="site-nav">
+            <a href="../index.html">Home</a>
+            <a href="../earth/index.html">Earth</a>
+            <a href="../king-kai-planet/index.html">King Kai's Planet</a>
+            <a class="is-active" href="./index.html">Search</a>
+        </nav>
+        <span class="header-ornament" aria-hidden="true">✦</span>
+    </header>
+
+    <main class="page">
+        <p class="page-kicker">Earth</p>
+        <h1 class="page-title">搜索</h1>
+        <p class="page-lead">在当前地球栏目的工作随笔中检索标题和正文。</p>
+
+        <form class="site-search" action="./index.html" method="get" role="search">
+            <label class="visually-hidden" for="search-input">搜索地球文章</label>
+            <input id="search-input" name="q" type="search" placeholder="搜索标题或正文…" autocomplete="off">
+            <button type="submit">搜索</button>
+        </form>
+        <p id="search-status" class="search-status" aria-live="polite"></p>
+        <div id="search-results" class="search-results"></div>
+    </main>
+
+    <footer class="site-footer">
+        <p>© <span id="year"></span> TuoYuxuan · Solar Wander</p>
+        <p><a href="https://github.com/tuoyuxuan" target="_blank" rel="noreferrer">GitHub</a></p>
+        <p class="site-footer__license">文章与文字内容采用 <a href="../LICENSE-CC-BY-4.0.txt">CC BY 4.0</a> · 站点代码采用 <a href="../LICENSE.txt">MIT</a></p>
+    </footer>
+
+    <script src="../js/searchdata.js"></script>
+    <script src="../js/search.js"></script>
+    <script src="../js/script.js"></script>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body>
+
+</html>

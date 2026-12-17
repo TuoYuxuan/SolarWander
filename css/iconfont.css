@@ -64,7 +64,12 @@
   position: relative;
 }
 
-span {
+.iconfontmini,
+.iconfontsmall,
+.iconfont,
+.iconfont2,
+.iconfontbig,
+.iconfontlarge {
   position: relative;
 }
 

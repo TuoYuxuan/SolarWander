@@ -1,121 +1,96 @@
-function check() {
-    return false;
-}
+(function () {
+  var form = document.querySelector(".site-search");
+  var input = document.getElementById("search-input");
+  var results = document.getElementById("search-results");
+  var status = document.getElementById("search-status");
+  if (!form || !input || !results || typeof SearchIndex === "undefined") return;
 
-function maxfor(arr) {
-    var len = arr.length;
-    var max = -Infinity;
-    while (len--) {
-        if (arr[len] > max) {
-            max = arr[len];
-        }
-    }
-    return max;
-}
-let input = document.querySelector("input[type='text']");
-let result = document.getElementById('resultlist')
-let infos = document.getElementById('info')
-let button = document.getElementById('searchbutton')
-input.addEventListener("focus", e => {
-    result.id = 'active'
-    result.style.overflow = 'auto'
-    result.style.padding = '3px'
-    infos.id = 'hidden'
-})
-input.addEventListener("blur", e => {
-    result.id = 'resultlist'
-    result.style.overflow = 'hidden'
-    result.style.padding = '0'
-    infos.id = 'info'
-})
+  var articles = SearchIndex.articles || [];
 
-obj = JSON.parse(SearchResult);
-function searchtext() {
-    result.innerHTML = input.value;
-    if (input.value == '') {
-        result.innerHTML = '<i>- 搜索 -</i><hr>'+'<p align="center">输入关键词以在文章标题及正文中查询</p><hr>'
-    }
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
-    // 标题搜索
-    resultcount = 0;
-    resultstr = '';
-    var resulttitlecache = new Array()
-    for (i = 0; i < obj.articles.length; i++) {
-        if (obj.articles[i]['title'].includes(input.value) == true) {
-            resulttitlecache.unshift(obj.articles[i]['title'])
-            resultcount++;
-        }
-    }
+  function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
 
-    // 标题搜索结果展示
-    if (resultcount !== 0 && resultcount !== obj.articles.length) {
-        for (i = 0; i < resulttitlecache.length; i++) {
-            for (j = 0; j < obj.articles.length; j++) {
-                if (obj.articles[j]['title'] == resulttitlecache[i]) {
-                    titlesearchresult = '<h4><a href="'+obj.articles[j]["path"]+'" class="resulttitle">'+obj.articles[j]['title'].replace(new RegExp(input.value, 'g'), '<mark>'+input.value+'</mark>')+'</a></h4><em>-标题匹配</em><p class="showbox">'+obj.articles[j]['text'].substring(0, 100)+'</p>'
-                    resultstr = titlesearchresult + '<hr>' + resultstr
-                }
-            }
-            result.innerHTML = '<i>"'+input.value+'"</i><hr>'+resultstr;
-        }
+  function highlight(text, query) {
+    var safe = escapeHtml(text);
+    if (!query) return safe;
+    return safe.replace(new RegExp(escapeRegExp(query), "gi"), function (match) {
+      return "<mark>" + match + "</mark>";
+    });
+  }
+
+  function snippet(text, query) {
+    var lower = text.toLowerCase();
+    var needle = query.toLowerCase();
+    var index = needle ? lower.indexOf(needle) : 0;
+    if (index < 0) index = 0;
+    var start = Math.max(0, index - 36);
+    var excerpt = text.slice(start, start + 140);
+    if (start > 0) excerpt = "…" + excerpt;
+    if (start + 140 < text.length) excerpt += "…";
+    return highlight(excerpt, query);
+  }
+
+  function render(query) {
+    var q = query.trim();
+    results.innerHTML = "";
+
+    if (!q) {
+      status.textContent = "输入关键词，检索地球栏目的文章标题和正文。";
+      return;
     }
 
-    // 正文搜索
-    var resulttextcache = new Array()
-    for (i = 0; i < obj.articles.length; i++) {
-        if (obj.articles[i]['text'].includes(input.value) == true) {
-            resulttextcache.unshift(obj.articles[i]['text'])
-            resultcount++;
-        }
+    var matches = articles.filter(function (article) {
+      var haystack = (article.title + " " + article.text).toLowerCase();
+      return haystack.indexOf(q.toLowerCase()) !== -1;
+    });
+
+    if (!matches.length) {
+      status.textContent = "没有找到匹配「" + q + "」的地球文章。";
+      return;
     }
 
-    // 正文搜索结果计数
-    var targetname = new Array()
-    var targetscore = new Array()
-    if (resulttextcache.length !== 0 && input.value !== '') {
-        for (i = 0; i < resulttextcache.length; i++) {
-            for (j = 0; j < obj.articles.length; j++) {
-                if (obj.articles[j]['text'] == resulttextcache[i]) {
-                    targetname.unshift(obj.articles[j]['title'])
-                    targetscore.unshift(obj.articles[j]['text'].match(RegExp(input.value, 'gim')).length)
-                }
-            }
-        }
-    }
+    status.textContent = "找到 " + matches.length + " 篇地球文章。";
+    matches.forEach(function (article) {
+      var item = document.createElement("article");
+      item.className = "search-hit";
+      item.innerHTML =
+        '<p class="search-hit__meta"><time>' +
+        escapeHtml(article.time) +
+        "</time></p>" +
+        '<h2><a href="' +
+        escapeHtml(article.path) +
+        '">' +
+        highlight(article.title, q) +
+        "</a></h2>" +
+        "<p>" +
+        snippet(article.text, q) +
+        "</p>";
+      results.appendChild(item);
+    });
+  }
 
-    //排序相关选项
-    var targetscorecache = targetscore.concat([]);
-    var resultfortext = '';
-    var textsearchresult = ''
-    targetscorecache.sort(function(a, b) {
-        return b-a
-    })
-    for (i = 0; i < targetscorecache.length; i++) {
-        for (j = 0; j < targetscore.length; j++) {
-            if (targetscorecache[i] == targetscore[j]) {
-                console.log('文章排序:'+targetname[j])
-                for (k = 0; k < obj.articles.length; k++) {
-                    if (obj.articles[k]['title'] == targetname[j]) {
-                        // 确认选区
-                        textorder = obj.articles[k]['text'].indexOf(input.value) -15;
-                        while (textorder < 0) {
-                            textorder++
-                        }
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    render(input.value);
+  });
 
-                        resultfortext = '<h4><a href="'+obj.articles[k]["path"]+'" class="resulttitle">'+obj.articles[k]['title']+'</a></h4><em>-'+targetscorecache[i]+'个结果</em><p class="showbox">...'+obj.articles[k]['text'].substring(textorder, textorder+100).replace(new RegExp(input.value, 'g'), '<mark>'+input.value+'</mark>')+'</p>'
-                        textsearchresult = textsearchresult + '<hr>' + resultfortext;
-                    }
-                }
-            }
-        }
-    }
+  input.addEventListener("input", function () {
+    render(input.value);
+  });
 
-    // 无效结果安排
-    if (resultcount !== obj.articles.length) {
-        if (resultcount == 0) {
-            result.innerHTML = '<i>"'+input.value+'"</i><hr><p align="center">没有找到结果</p>'
-        }
-    }
-    // 整合
-    result.innerHTML = result.innerHTML.substring(0, result.innerHTML.length-4)+textsearchresult.substring(0, textsearchresult.length-4)+'<hr><a href="https://github.com/ravelloh/RPageSearch" class="tr">Search powered by RavelloH\'s RPageSearch</a>'
-}
+  var params = new URLSearchParams(window.location.search);
+  var initial = params.get("q") || "";
+  if (initial) {
+    input.value = initial;
+  }
+  render(input.value);
+})();

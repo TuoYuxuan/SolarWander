@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AArch64 手写 PIE 重定位与 DDR 系统视角笔记 | 漫游太阳系</title>
+    <meta name="description" content="AArch64 手写 PIE 重定位与 DDR 系统视角笔记：通用 R_AARCH64_RELATIVE 与 -O0/-O2 差异，以及 DDR 系统链路入门。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&family=ZCOOL+XiaoWei&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/common.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/iconfont.css">
+    <link rel="manifest" href="../../site.webmanifest">
+    <link rel="icon" href="../../favicon.ico">
+</head>
+
+<body>
+    <div class="stars" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <a class="brand" href="../../index.html">
+            <span class="brand-mark" aria-hidden="true">☀</span>
+            <span>Solar Wander</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
+        <nav class="site-nav">
+            <a href="../../index.html">Home</a>
+            <a class="is-active" href="../index.html">Earth</a>
+            <a href="../../king-kai-planet/index.html">King Kai's Planet</a>
+            <a href="../../search/index.html">Search</a>
+        </nav>
+        <span class="header-ornament" aria-hidden="true">✦</span>
+    </header>
+
+    <main class="article-shell">
+        <div class="article" id="text">
+            <h2>AArch64 手写 PIE 重定位与 DDR 系统视角笔记</h2>
+            <p class="article-meta">
+                <span class="iconfontmini icon-clock"></span> 2026-12-18 • <span class="iconfontmini icon-classification"></span>
+                <span class="c">AArch64</span>-<span class="c">Boot</span>-<span class="c">DDR</span> • <span class="iconfontmini icon-tag"></span> <span class="tag">PIE</span><span class="tag">ELF</span><span class="tag">DDR</span>
+            </p>
+            <nav class="article-toc" aria-label="目录">
+                <h3>目录列表</h3>
+                <a class="m" href="#前言">前言</a>
+                <a class="m" href="#手写重定位只认一种类型">手写重定位只认一种类型</a>
+                <a class="m" href="#为何-O0-与-O2-表现不同">为何 -O0 与 -O2 表现不同</a>
+                <a class="m" href="#自己怎么验证">自己怎么验证</a>
+                <a class="m" href="#DDR-先建立系统视角">DDR：先建立系统视角</a>
+                <a class="m" href="#小结">小结</a>
+            </nav>
+            <hr>
+
+            <h3 id="前言">前言</h3>
+            <p>近一年在做早期引导相关学习时，有两块知识反复撞到墙上：一块是 AArch64 下「镜像搬家」时的动态重定位；另一块是 DDR 并不是「焊几颗颗粒」那么简单。</p>
+            <p>本文只整理<strong>可公开复述的通用概念</strong>：ELF 里的 <code>R_AARCH64_RELATIVE</code>、优化等级如何改变重定位表形态，以及 DDR 的系统视角。不涉及具体产品平台、板级地址、寄存器表、手册摘录或实测日志。</p>
+            <p>文中与重定位相关的推理，整理自 2026-04-15 前后的个人排障笔记；DDR 部分来自同期自学笔记的概念层。发表日取 2026-12-18（Asia/Shanghai），作回顾汇总。</p>
+
+            <h3 id="手写重定位只认一种类型">手写重定位只认一种类型</h3>
+            <p>若镜像以 PIE（Position Independent Executable）方式链接，加载到链接地址以外的地方时，需要处理 <code>.rela.dyn</code>（或等价重定位段）。AArch64 上最常见、也最适合「手写精简 relocator」的一种类型是：</p>
+            <p><code>R_AARCH64_RELATIVE</code>，ELF 类型编号为 <code>1027</code>。</p>
+            <p>其直观含义是：把某处存放的「链接期绝对地址」改成「当前加载基址 + 相对偏移」。伪代码逻辑可以写成：</p>
+            <pre><code>/* 示意：只处理 RELATIVE，其它类型先跳过 */
+uint64_t type = rela_info &amp; 0xffffffffULL;
+if (type == 0)
+    continue;
+if (type != 1027)          /* R_AARCH64_RELATIVE */
+    continue;
+*(uint64_t *)(load_base + rela_offset)
+    = load_base + rela_addend;</code></pre>
+            <p>若循环里<strong>只认 1027</strong>，其它 <code>R_AARCH64_*</code> 一律跳过，那么表里一旦出现 ABS、GOT/PLT 相关等类型，对应指针或常量池就不会被修补。镜像已经拷到新地址，但内容仍夹着链接地址——表现往往是「重定位失败」或跑飞。这不是「指令在 -O0 下不能重定位」，而是<strong>手写逻辑覆盖面不够</strong>。</p>
+
+            <h3 id="为何-O0-与-O2-表现不同">为何 -O0 与 -O2 表现不同</h3>
+            <p>常见构建习惯会把 debug 绑在 <code>-O0</code>、release 绑在 <code>-O2</code>。于是现象容易被误读成「优化等级决定能不能重定位」。</p>
+            <p>更贴切的解释是：</p>
+            <ul>
+                <li><code>-O0</code> 往往在可执行文件里留下<strong>更多、种类更杂</strong>的动态重定位项；</li>
+                <li><code>-O2</code> 更积极地做 PC-relative 寻址、常量折叠、去掉冗余符号引用，<code>.rela.dyn</code> 里常常<strong>几乎只剩 RELATIVE</strong>。</li>
+            </ul>
+            <p>因此：同一套「只处理 1027」的精简逻辑，在 -O2 上可能刚好够用，在 -O0 上就会漏修。根因是<strong>重定位类型分布</strong>，不是 AArch64 指令集在某种优化下「失效」。</p>
+            <p>可选方向（概念层，不绑定具体工程）：</p>
+            <ul>
+                <li>补全 relocator：按 <code>readelf -r</code> / <code>llvm-readobj --relocations</code> 实际出现的类型逐个实现；</li>
+                <li>或调整编译链接策略，尽量让结果只依赖 RELATIVE；</li>
+                <li>或在仅按链接地址运行的 debug 配置里，干脆不用 PIE / 不做搬家。</li>
+            </ul>
+
+            <h3 id="自己怎么验证">自己怎么验证</h3>
+            <p>对同一份源码分别用 <code>-O0</code> 与 <code>-O2</code> 出 ELF，对比动态重定位类型分布即可：</p>
+            <pre><code>aarch64-elf-readelf -r build-O0.elf
+aarch64-elf-readelf -r build-O2.elf</code></pre>
+            <p>若 -O0 多出一批被你跳过的类型，而 -O2 几乎全是 <code>R_AARCH64_RELATIVE</code>，就与上文判断一致。本文<strong>不附具体工程的 readelf 输出</strong>；读者可用自己的镜像复现。</p>
+
+            <h3 id="DDR-先建立系统视角">DDR：先建立系统视角</h3>
+            <p>DDR（Double Data Rate）字面意思是双倍数据速率：数据在时钟上升沿与下降沿都可传输。例如时钟 1600 MHz 时，等效数据速率常写成 3200 MT/s——单位是「每秒传输次数」，不要和 MHz 混为一谈。</p>
+            <p>真正难的地方往往不在背术语，而在<strong>系统视角</strong>。一条 DDR 链路至少牵涉：</p>
+            <ul>
+                <li>SoC 内的 Memory Controller 与 DDR PHY；</li>
+                <li>封装、PCB、连接器或模组；</li>
+                <li>DRAM 颗粒、电源与参考电压、终端；</li>
+                <li>训练/初始化软件与时序约束。</li>
+            </ul>
+            <p>板上能看到的是颗粒，但故障很少只属于颗粒本身。训练失败可能是控制器参数；读写误码可能是 DQ/DQS 相位；偶发不稳可能是某条 Byte Lane 裕量偏紧，或 Vref、ODT、电源噪声与温度共同作用。</p>
+            <p>结构上也不宜只想成「大仓库」。更接近分层组织：Rank、Bank（组）、Row、Column；访问常涉及 Activate、Read/Write、Precharge、Refresh。命令地址总线（CA）告诉颗粒「做什么、访哪里」；DQ 搬数据；DQS 提供选通。并行总线的难点是一组信号必须在同一时序窗口内协同，等长布线是手段，目标是时序裕量与信号质量。</p>
+            <p>补充一点常被误解的地方：名字里的「DDR」主要描述 <strong>DQ 数据总线</strong>的双沿传输；CA 是否也是 DDR，要看具体代际与接口层级（例如常见说法里，DDR3/DDR4 的 CA 多为 SDR）。本文只保留概念，不展开某一代标准的引脚表。</p>
+
+            <h3 id="小结">小结</h3>
+            <ol>
+                <li>手写 AArch64 relocator 若只处理 <code>R_AARCH64_RELATIVE (1027)</code>，必须意识到类型覆盖面；漏修不等于「指令不能重定位」。</li>
+                <li><code>-O0</code> / <code>-O2</code> 的差异，优先用重定位类型分布解释，再用 <code>readelf -r</code> 自证。</li>
+                <li>学 DDR 时先建立 Controller–PHY–板级–颗粒–电源–软件 的系统图，再落到具体标准与芯片手册。</li>
+            </ol>
+            <p>若以后只在链接地址 XIP、不做 PIE 搬家，上述 relocator 问题会整体消失——那是另一条链接模型选择，同样属于通用工程判断，此处不展开平台实现。</p>
+
+            <hr>
+            <p class="article-license"><span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0) 协议授权。</p>
+
+            <div class="giscus"></div>
+            <script src="https://giscus.app/client.js"
+                data-repo="TuoYuxuan/SolarWander"
+                data-repo-id="R_kgDOJACetA"
+                data-category="Announcements"
+                data-category-id="DIC_kwDOJACetM4DNsAm"
+                data-mapping="pathname"
+                data-strict="0"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-input-position="bottom"
+                data-theme="dark"
+                data-lang="zh-CN"
+                crossorigin="anonymous"
+                async>
+            </script>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>© <span id="year"></span> TuoYuxuan · Solar Wander</p>
+        <p><a href="https://github.com/tuoyuxuan" target="_blank" rel="noreferrer">GitHub</a></p>
+        <p class="site-footer__license">文章与文字内容采用 <a href="../../LICENSE-CC-BY-4.0.txt">CC BY 4.0</a> · 站点代码采用 <a href="../../LICENSE.txt">MIT</a></p>
+    </footer>
+
+    <script src="../../js/script.js"></script>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body>
+
+</html>

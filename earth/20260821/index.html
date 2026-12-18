@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DDR NOTE（DDR3 系统视角与初始化） | 漫游太阳系</title>
+    <meta name="description" content="以 ddr_tyx_note.md 原文为准的 DDR3 学习笔记公开版：系统视角、Controller/PHY/DRAM、层级、Power-up、时序与 Write Leveling。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&family=ZCOOL+XiaoWei&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/common.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/iconfont.css">
+    <link rel="manifest" href="../../site.webmanifest">
+    <link rel="icon" href="../../favicon.ico">
+    <style>
+        .article figure {
+            margin: 1.25rem 0 1.5rem;
+            padding: 0;
+        }
+        .article figure img {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin: 0;
+            background: #0b1220;
+        }
+        .article figcaption {
+            margin-top: 0.55rem;
+            padding: 0 0.15rem;
+            color: #a8b6cc;
+            font-size: 0.92rem;
+            line-height: 1.55;
+        }
+        .article .table-wrap {
+            overflow-x: auto;
+            margin: 1rem 0 1.25rem;
+        }
+        .article table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+        .article th, .article td {
+            border: 1px solid #2a3a55;
+            padding: 0.45rem 0.55rem;
+            vertical-align: top;
+        }
+        .article th {
+            background: #152238;
+            color: #f0c674;
+        }
+        .article .note-hold, .article .note-omit {
+            border-left: 3px solid #f0c674;
+            padding: 0.65rem 0.85rem;
+            margin: 1rem 0;
+            background: rgba(240, 198, 116, 0.08);
+            color: #d7e0ef;
+        }
+        .article .pub-note {
+            color: #a8b6cc;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="stars" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <a class="brand" href="../../index.html">
+            <span class="brand-mark" aria-hidden="true">☀</span>
+            <span>Solar Wander</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false">☰</button>
+        <nav class="site-nav">
+            <a href="../../index.html">Home</a>
+            <a class="is-active" href="../index.html">Earth</a>
+            <a href="../../king-kai-planet/index.html">King Kai's Planet</a>
+            <a href="../../search/index.html">Search</a>
+        </nav>
+        <span class="header-ornament" aria-hidden="true">✦</span>
+    </header>
+
+    <main class="article-shell">
+        <div class="article" id="text">
+            <h2>DDR NOTE</h2>
+            <p class="article-meta">
+                <span class="iconfontmini icon-clock"></span> 2026-08-21 • <span class="iconfontmini icon-classification"></span>
+                <span class="c">DDR3</span>-<span class="c">内存</span>-<span class="c">Boot</span> • <span class="iconfontmini icon-tag"></span> <span class="tag">DDR</span><span class="tag">JEDEC</span><span class="tag">PHY</span>
+            </p>
+            <nav class="article-toc" aria-label="目录">
+                <h3>目录列表</h3>
+                <a class="m" href="#DDR-Double-Data-Rate-概述">DDR（Double Data Rate）概述</a>
+                <a class="m" href="#ControllerPHY与DRAM">Controller.PHY与DRAM</a>
+                <a class="m" href="#RANK-Channel-Byte-Lane-Die-Bank">RANK,Channel,Byte Lane,Die,Bank</a>
+                <a class="m" href="#DDR3-Power-up-初始化序列">DDR3 Power-up 初始化序列</a>
+                <a class="m" href="#DDR3-SDRAM-命令-操作与时序参数">DDR3 SDRAM 命令，操作与时序参数</a>
+                <a class="m" href="#Training">Training</a>
+                <a class="m" href="#ODT-与-ZQ">ODT 与 ZQ</a>
+                <a class="m" href="#内存初始化软件实现">内存初始化软件实现</a>
+            </nav>
+            <hr>
+            <p class="pub-note">公开版以个人笔记 <code>ddr_tyx_note.md</code>（约 2026-08-21，Asia/Shanghai）原文结构与措辞为准；站点壳、目录与图片路径做了 HTML 适配。手册级引脚整表省略；笔记引用图 31 张均已嵌入。同系列 AArch64 PIE 文暂缓。</p>
+            <h3 id="DDR-Double-Data-Rate-概述">DDR（Double Data Rate）概述</h3>
+            <p>DDR是Double Data Rate的缩写，字面意思是“双倍数据速率”。它最核心的概念是:数据不仅在时钟的上升沿传输，也在下降沿传输。这样在相同的时钟频率下，数据传输次数翻倍。</p>
+            <p>DDR真正难的地方，不在于背几个术语，而在于建立一个系统视角。它不是&quot;芯片旁边焊几个内存颗粒”这么简单，而是处理器和DRAM之间的一条高速、并行、双向、强时序约束、强模拟特性的通信链路。</p>
+            <p>举个简单例子，如果某个时钟频率是1600MHz，传统单沿传输每个周期只传一次数据;DDR可以在上升沿和下降沿都传数据，因此等效数据速率可以做到3200MT/s。注意这里常用单位是MT/s，也就是每秒传输多少次，而不是简单的MHz。</p>
+            <figure><img class="img" src="png/ddr_timing.png" alt="DDR传输时序图" title="DDR内存传输时序"><figcaption>DDR内存传输时序</figcaption></figure>
+            <h4 id="DDR-系统链路">DDR 系统链路</h4>
+            <p>从系统角度看，DDR至少包括以下几个部分:CPU或SoC里面的Memory Controller、DDR PHY、封装互连、PCB走线、连接器或DIMM插槽、DRAM颗粒、电源网络、参考电压、终端电阻、训练算法，以及软件初始化配置。</p>
+            <p>你看到的是板子上的DRAM颗粒，但工程问题往往不是颗粒单独造成的。比如训练失败，可能是控制器参数不对;读写误码，可能是DQ/DQS相位关系不稳;偶发死机，可能是某个Byte Lane边缘裕量太小;高温下不稳定，可能是Vref漂移、ODT配置、封装寄生参数、电源噪声共同造成的。</p>
+            <figure><img class="img" src="png/ddr_sys.png" alt="DDR系统链路图" title="DDR内存系统链路"><figcaption>DDR内存系统链路</figcaption></figure>
+            <p><strong>DDR问题不等同于&quot;DRAM颗粒问题”。实际上DDR故障很少只属于某一个单点，它往往是控制器配置、板级拓扑、封装寄生、电源噪声、时序裕量、温度漂移共同作用的结果。</strong></p>
+            <h4 id="DDR-结构">DDR 结构</h4>
+            <p>很多人把内存想象成一个大仓库，地址来了就取数据。这个比喻能帮助入门，但实际DDR内部更像一个分层管理的城市:有Rank、有BankGroup、有Bank、有Row、有Column，还有一套打开、读取、写入、预充电的流程。</p>
+            <p>当控制器访问DDR时，并不是随便给一个地址，颗粒立刻吐出数据。它需要先根据地址映射找到对应的Rank、Bank、Row、Column;如果目标行没有打开，需要先激活Row;读写完成后，可能还需要Precharge关闭行，为下一次访问做准备。</p>
+            <p>这就是为什么DDR除了DQ数据线，还需要大量命令地址信号。控制器要告诉DRAM:我要激活哪一行、读哪一列、写哪一列、什么时候预充电、什么时候刷新、选择哪个Rank、当前Burst°长度是多少。这些都不是”颗粒”两个字能覆盖的。</p>
+            <figure><img class="img" src="png/dram_structure.png" alt="DRAM结构图" title="DRAM结构"><figcaption>DRAM结构</figcaption></figure>
+            <h4 id="DDR-信号与引脚">DDR 信号与引脚</h4>
+            <p>DDR不像PCle那样是高速串行差分链路。它更像是一组并行总线:很多根DQ同时传输数据，还有DQS作为数据选通信号，CA/CLK用于命令地址和时钟，此外还有CS、CKE、ODT、RESET、ACT等控制信号。</p>
+            <p>并行接口的难点在于:不是某一根线快就行，而是一组信号必须在规定的时序窗口内一起工作。比如一个ByteLane里，DQ和DQS的相位关系必须合适;不同DQ之间不能偏差太大;DQS自身的抖动、反射、串扰也会直接影响采样。</p>
+            <p>这也是为什么DDR Layout里会有大量等长要求。等长不是为了“好看”，而是为了控制信号到达时间差，让接收端在正确的采样窗口内看到稳定数据。不过也要注意，等长只是手段，不是目的。真正目标是满足时序裕量和信号质量。</p>
+            <ul>
+            <li>DQ:数据线<br>真正承载0/1数据的信号，读写方向会切换。DQ质量直接决定眼图、误码和裕量。它负责真正搬运数据，读写吞吐量主要由DQ的速率、总线宽度、burst长度、预取架构、WCK/DQS等机制决定。系统想要更高带宽，最直接的压力就落在DQ上。</li>
+            <li>DQS:数据选通<br>用于告诉接收端什么时候采样DQ。很多DDR问题本质上是DQ与DQS的相位关系问题。</li>
+            <li>CA/CMD:命令地址<br>告诉DRAM执行什么动作、访问哪个地址。CA错误可能导致访问错行、错列或训练失败。它负责告诉DRAM:我要激活哪一行、访问哪个bank、执行READ还是WRITE、是否auto-precharge、访问哪个column。CA更像”调度指令”，不是每个bit 都在搬用户数据。</li>
+            <li>CLK:时钟<br>为命令地址和内部操作提供节奏。DDR系统里时钟质量会影响整体时序基础。</li>
+            </ul>
+            <figure><img class="img" src="png/ddr_signal.png" alt="DDR信号图" title="DDR信号"><figcaption>DDR信号</figcaption></figure>
+            <p class="note-omit"><em>（笔记此处含「表1 DDR3 SDRAM 引脚信号描述」整表，属手册级摘录，公开文按脱敏省略；结论句保留于后。）</em></p>
+            <p><strong>DDR3 SDRAM 芯片内部的 片内终端电阻（ODT, On-Die Termination），只作用于某些高速双向数据相关信号，而不会作用于纯输入的命令/地址/控制信号引脚（BA0～BA2、A0～A15、RAS#、CAS#、WE#、CS#、CKE、ODT 和 RESET#）。</strong></p>
+            <h4 id="DDR-CA总线">DDR CA总线</h4>
+            <p>DQ是DDR，不代表CA一定也是DDR。真正的答案要看标准代际、封装目标、pin数约束，以及你讨论的是颗粒侧、模组侧还是RCD接口侧。</p>
+            <p>很多人看到DDR，第一反应是:既然名字叫 Double DataRate，那是不是所有信号都是上下沿都传输?</p>
+            <p>这个判断只对了一半。DDR里的”DDR”，最核心描述的是DQ数据总线的传输方式;但CA总线，也就是Command/Address命令地址总线，并不是所有代际都一定是DDR。</p>
+            <ul>
+            <li>DDR3、DDR4的CA是SDR;</li>
+            <li>LPDDR4/4X 反而回到SDR;到RCD是DDR”两个层级。</li>
+            <li>LPDDR2、LPDDR3、LPDDR5/5X 的CA 又是 DDR;</li>
+            <li>DDR5 还要区分&quot;DDR5 颗粒侧/ UDIMM/ SODIMM是 SDR&quot;和&quot;DDR5 RDIMM 主机侧</li>
+            </ul>
+            <figure><img class="img" src="png/ca_sdr_and_ddr.png" alt="CA的SDR与DDR采样区别图" title="CA的SDR与DDR采样区别"><figcaption>CA的SDR与DDR采样区别</figcaption></figure>
+            <figure><img class="img" src="png/ca_type.png" alt="CA类别图" title="CA类别"><figcaption>CA类别</figcaption></figure>
+            <h4 id="DDR-读写过程">DDR 读写过程</h4>
+            <p>DDR读写并不是&quot;CPU喊一声，内存马上回答”。一次典型访问可能包括:激活某一行、等待内部延迟、发起读写命令、经过CAS Latency、数据以Burst方式传输、必要时预充电或切换Bank。</p>
+            <p>以读操作为例，控制器先通过CA总线发命令，DRAM内部找到目标数据，然后通过DQ把数据送出来，同时DQS也由DRAM发出，帮助控制器采样数据。写操作则相反，控制器通过DQ送数据，通过DQS告诉DRAM什么时候采样。</p>
+            <figure><img class="img" src="png/ddr_move.png" alt="DDR读写动作图" title="DDR读写动作"><figcaption>DDR读写动作</figcaption></figure>
+            <h4 id="DDR-training">DDR training</h4>
+            <p>如果DDR只是把控制器和颗粒用线连起来，那为什么还需要Training?原因很简单:真实世界里每一块板、每一颗芯片、每一段走线、每一个温度电压条件都不完全一样。控制器需要通过训练过程，找到当前系统下更合适的延迟、相位、Vref、ODT等参数。</p>
+            <p>Training理解成DDR系统启动时的一次”自我校准”。它不是修复硬件问题的万能药，而是在硬件满 足基本条件的前提下，把采样位置和电气参数调到合适的位置。</p>
+            <p><strong>一句话理解Training:不是DDR系统”自动变好”，而是控制器和DRAM在当前硬件条件下寻找可用窗口。窗口本身太小，Training再聪明也救不了。</strong></p>
+            <p>所以，看到Training失败时，不要第一反应就是“软件没配好”。它可能确实是软件参数问题，也可能是某个ByteLane走线太差，某个DQS反射严重，某个CA信号边沿畸变，某个电源轨噪声太大，或者颗粒、控制器、板级拓扑组合后的裕量不足。</p>
+            <h3 id="ControllerPHY与DRAM">Controller.PHY与DRAM</h3>
+            <figure><img class="img" src="png/ddr_access.png" alt="内存访问路径图" title="内存访问路径"><figcaption>内存访问路径</figcaption></figure>
+            <h4 id="Controller">Controller</h4>
+            <p>Controller的核心任务不是把DQ线直接驱起来，而是把上层系统的读写请求，变成符合DDR 协议和时序规则的一串命令。CPU看到的是连续地址，Controller看到的是Channel、Rank、BankGroup、Bank、Row、Column。它要做的第一件事，就是把”我要访问地址OxXXXX”翻译成”访问哪个颗粒、哪个Rank、哪个Bank、哪一行、哪一列&quot;。</p>
+            <p>然后Controller要决定命令顺序。DDR不是你想读就立刻读，想写就立刻写。某个Bank可能已经打开一行;如果下一笔访问刚好命中同一行，可以直接Read/Write;如果没命中，就需要Precharge关掉旧行，再Activate打开新行，等待tRCD后才能读写。读写之间还有busturnaround，写后读、读后写都要留安全间隔。刷新也不能忘，DRAM需要周期性Refresh，否则存储电容的电荷会慢慢漏掉。</p>
+            <p>因此Controller里面通常会有请求队列、仲裁逻辑、调度器、地址映射、命令生成、时序检查、Refresh管理、低功耗状态管理、ECC处理等模块。越高性能的系统，Controller越像一个复杂的交通调度中心:既要吞吐量高，又不能让某类请求饿死;既要尽量命中打开的Row，又要满足实时业务的延迟要求 。</p>
+            <figure><img class="img" src="png/controller_func.png" alt="内存控制器功能说明图" title="内存控制器功能说明"><figcaption>内存控制器功能说明</figcaption></figure>
+            <p><strong>一句话:Controller管的是“规则、顺序、效率、可靠性策略”，不是直接管每一根走线上的眼图长什么样。</strong></p>
+            <h4 id="PHY">PHY</h4>
+            <p>PHY的全称是Physical Layer，字面意思就是物理层。Controller发出来的是相对抽象的命令、 地址和数据，而DRAM接收到的是CK、CA、CS、DQ、DQS、DM/DBI、ODT、RESET等真实 引脚上的电压变化。中间这道转换，就是PHY的核心工作。</p>
+            <p>PHY不是简单的”连线”。它要处理高速DDR接口最麻烦的部分:时钟与数据的相位关系、读写DQS的边沿对齐、每个Byte Lane的延迟补偿、每根DQ的去偏斜、Vref选择、驱动强度、ODT 配置、 抗校准、 DLL/PLL、 Gate Training、 Write Leveling、 Read Leveling、 CA Training等。越到DDR4、DDR5、LPDDR5以后，PHY的训练和校准越重要，因为速率越高，留给板级和封装误差的余量越小。</p>
+            <p>可以把PHY理解成”翻译官+驱动器+测量员”。翻译官，是因为它把Controller的DFI侧信号翻译成DDR总线上的电气动作;驱动器，是因为它真的负责 I/O buffer，把电压推到线缆、封装、PCB、颗粒引脚上;测量员，是因为训练时它要判断采样窗口在哪里、眼图中心在哪里、延迟该加多少。</p>
+            <figure><img class="img" src="png/phy_func.png" alt="phy功能说明图" title="phy功能说明"><figcaption>phy功能说明</figcaption></figure>
+            <figure><img class="img" src="png/phy_func1.png" alt="phy功能说明图1" title="phy功能说明1"><figcaption>phy功能说明1</figcaption></figure>
+            <h4 id="DRAM">DRAM</h4>
+            <p>DRAM不是一个简单的”黑盒存储桶”。它内部是巨大的存储阵列，按Channel、Rank、BankGroup、Bank、Row、Column等结构组织。每个bit本质上依赖微小电容保存电荷，因此它不是永久稳定的，需要Refresh。Controller必须周期性让DRAM刷新，否则数据会丟。</p>
+            <p>访问DRAM也不是直接定位某个字节就读出来。典型过程是:先通过ACT命令打开某个Bank的某一行，数据进入sense amplifier;再通过READ或WRITE访问某些列;最后如果要换到另一行，可能要PRECHARGE关闭当前行。很多DDR性能优化，本质就是尽量提高Row hit，减少频繁开关行带来的延迟。</p>
+            <p>DRAM还包含Mode Register。很多关键参数不是板子决定的，而是通过MRS命令写入DRAM内部: 例 CAS Latency、 burst length、 ODT 行为、 drive strength、 DBI, CRC、 PDA.training相关功能等。不同代际DDR/LPDDR的模式寄存器差异很大，这也是为什么同样叫DDR，DDR3、DDR4、DDR5、LPDDR5的初始化流程和训练动作并不完全一样。</p>
+            <figure><img class="img" src="png/dram_func.png" alt="dram功能说明图" title="dram功能说明"><figcaption>dram功能说明</figcaption></figure>
+            <figure><img class="img" src="png/dram_func1.png" alt="dram功能说明图1" title="dram功能说明1"><figcaption>dram功能说明1</figcaption></figure>
+            <h4 id="Dram-典型形态">Dram 典型形态</h4>
+            <figure><img class="img" src="png/dram_type.png" alt="dram 形态实物图" title="dram 形态实物"><figcaption>dram 形态实物</figcaption></figure>
+            <p>DDR、LPDDR、GDDR、HBM 都是 DRAM家族，但它们的系统定位完全不同。</p>
+            <ul>
+            <li>DDR适合做通用主内存，优势是容量、生态、可扩展和成本;</li>
+            <li>LPDDR适合移动和功耗敏感设备，优势是低功耗、小体积和短通道；</li>
+            <li>GDDR适合GPU,优势是高显存带宽和板级成本平衡;</li>
+            <li>HBM适合AI/HPC和高端加速器，优势是极高带宽密度和能效;</li>
+            </ul>
+            <figure><img class="img" src="png/dram_type1.png" alt="dram 形态说明图" title="dram 形态说明"><figcaption>dram 形态说明</figcaption></figure>
+            <h4 id="Dimm-内存模组形态">Dimm 内存模组形态</h4>
+            <figure><img class="img" src="png/dimm_stuf.png" alt="dimm 模组实物图" title="dimm 模组实物"><figcaption>dimm 模组实物</figcaption></figure>
+            <ul>
+            <li>UDIMM:不带寄存缓冲，结构直接，常见于台式机和消费级平台，成本低但扩展负载能力有限。</li>
+            <li>RDIMM:带RCD/Register，缓冲命令地址控制信号，适合服务器多DIMM、大容量、稳定性要求高的场景。</li>
+            <li>SODIMM:小尺寸模组，主要解决空间问题，常见于笔记本、小主机和嵌入式设备，不要简单理解成低端。</li>
+            <li>LRDIMM:降低负载型服务器内存，在RDIMM基础上进一步缓冲数据负载，适合超大容量服务器，但成本和复杂度更高。</li>
+            </ul>
+            <figure><img class="img" src="png/dimm_model.png" alt="dimm 模组说明图" title="dimm 模组说明"><figcaption>dimm 模组说明</figcaption></figure>
+            <h3 id="RANK-Channel-Byte-Lane-Die-Bank">RANK,Channel,Byte Lane,Die,Bank</h3>
+            <p>DDR概念最容易混乱，是因为它们不在同一个维度。有些是系统级概念，有些是板级概念，有些是芯片封装概念，有些是芯片内部架构概念。你不能把它们硬放在同一层比较。</p>
+            <figure><img class="img" src="png/ctler_to_dram.png" alt="控制器到dram内部关系图" title="控制器到dram内部关系"><figcaption>控制器到dram内部关系</figcaption></figure>
+            <p>不要把 Channel、Rank、Byte Lane、Die、Bank当成同一种东西。它们分别位于系统连接、片选分组、数据总线.封装内部、存储阵列不同层级。</p>
+            <figure><img class="img" src="png/channel_rank_die.png" alt="Channel、Rank、Byte Lane、Die、Bank层级说明图" title="Channel、Rank、Byte Lane、Die、Bank层级说明"><figcaption>Channel、Rank、Byte Lane、Die、Bank层级说明</figcaption></figure>
+            <figure><img class="img" src="png/channel_rank_die1.png" alt="Channel、Rank、Byte Lane、Die、Bank工程说明图" title="Channel、Rank、Byte Lane、Die、Bank工程说明"><figcaption>Channel、Rank、Byte Lane、Die、Bank工程说明</figcaption></figure>
+            <h4 id="Channel">Channel</h4>
+            <p><strong>Channel，通道，本质上是内存控制器到DRAM的一组独立接口资源。</strong> 一个Channel通常包含数据线、地址命令线、时钟、控制信号、电源参考以及训练所需的相关信号。你可以把它理解成高速公路的一条独立道路:Channel A和Channel B可以同时跑车，互不完全依赖。</p>
+            <figure><img class="img" src="png/channel.png" alt="Channel说明图" title="Channel说明"><figcaption>Channel说明</figcaption></figure>
+            <h4 id="Rank">Rank</h4>
+            <p><strong>Rank是一组并行工作的DRAM颗粒集合，这组颗粒由同一个片选信号CS选中。</strong> 当控制器访问某个Rank时，这个Rank上的相关DRAM颗粒会一起响应，拼出控制器需要的数据宽度。</p>
+            <p>以常见的64bit数据宽度为例，如果使用x8组织的DRAM颗粒，那么8颗x8 DRAM可以组成一个64bit Rank。每颗颗粒贡献8bit，8颗合起来就是64bit。如果还带ECC，可能会再加一颗x8颗粒，形成72bit。</p>
+            <p>Rank的重点不是颗粒在板子正面还是背面，而是同一个CS选中的一组颗粒。有些DIMM是单Rank，有些是双Rank，有些服务器内存还可能有更多Rank。双面有颗粒不一定等于双Rank，单面也不一定绝对只有单Rank，具体要看模块组织方式。</p>
+            <figure><img class="img" src="png/rank.png" alt="Rank说明图" title="Rank说明"><figcaption>Rank说明</figcaption></figure>
+            <p><strong>Rank对于信号完整性SI的影响</strong></p>
+            <p>因为Rank越多，同一组地址命令线、时钟线、控制线看到的负载可能越重。负载越重，边沿越慢，反射和串扰越复杂，ODT策略也越关键。双Rank往往能提升容量，有时也能改善访问并行度，但它会增加信号完整性和训练复杂度。另外，Rank切换也会带来时序代价。控制器从Rank0切到Rank1，不是简单地马上切过去。它要考虑总线turnaround、ODT开关、不同Rank的时序裕量、读写方向切换等因素。调试 DDR时，如果单Rank稳定、双Rank不稳定，优先要怀疑负载、ODT、拓扑、Rank-to-Rank时序和训练结果，而不是只盯着某一根DQ。</p>
+            <figure><img class="img" src="png/rank1.png" alt="Rank相关问题说明图" title="Rank相关问题说明"><figcaption>Rank相关问题说明</figcaption></figure>
+            <h4 id="Byte-Lane">Byte Lane</h4>
+            <p>Byte Lane是DDR数据总线里的一个非常重要的工程概念。它通常指一组8bit DQ，加上对应的DQS/DQS#、DM/DBI等相关信号。比如一个64bit数据总线，通常可以分成8个Byte Lane:Byte0到Byte7。</p>
+            <p>为什么要按Byte Lane分?因为DDR的数据采样不是所有DQ共用一个全局采样时钟，而是每组DQ通常跟自己的DQS绑定。DQS就像这个Byte Lane的”局部采样节拍”。所以Layout、仿真、测试、训练时，ByteLane是一个非常自然的管理单位。</p>
+            <p>这也是DDR和PCle这类高速串行链路很不一样的地方。PCle通常是一对差分TX/RX作为lane;DDR里的Byte Lane是并行数据线分组，核心关注DQ与DQS的相对关系。</p>
+            <figure><img class="img" src="png/byte_lane.png" alt="byte_lane说明图" title="byte_lane说明"><figcaption>byte_lane说明</figcaption></figure>
+            <p><strong>Byte Lane与颗粒</strong></p>
+            <p>在很多x8 DRAM组成的系统里，一个x8颗粒通常对应一个Byte Lane。比如64bit数据宽度，8颗x8DRAM，每颗提供8bit数据，每颗配一组DQS，因此很容易把&quot;一个颗粒”等同于&quot;一个 ByteLane”。这个理解在很多板级DDR场景里可用，但不能绝对化。</p>
+            <p>如果是x16颗粒，一个颗粒可能覆盖两个ByteLane;如果是x4颗粒，多个颗粒才拼成一个Byte Lane的宽度。不同DDR类型、不同封装组织、不同控制器映射都会影响Byte Lane与物理颗粒之间的对应关系。</p>
+            <p>工程判断不要只靠直觉:看数据位宽x4/x8/x16，看DQS数量，看原理图 DQ mapping，看控制器 Byte Lane 配置，再判断 Byte Lane 和颗粒如何对应。</p>
+            <p><strong>DDR Layout 与 Byte Lane</strong></p>
+            <p>因为DQ的有效采样窗口，最终是由DQS来对齐的。你可以把DQS理解成这个Byte Lane的局部参考。如果同一Byte Lane内DQ长度差太大，或者某几根DQ经过的via、参考平面、串扰环境明显不同，那么这个ByteLane的眼图和训练裕量就会变差。</p>
+            <p>常见的DDR Layout约束一般包括:Byte Lane内DQ对DQS等长、Byte Lane间适当控制、DQS差分阻抗控制、DQ单端阻抗控制、Byte Lane内参考平面连续、避免跨分割、避免DQS附近强aggressor。注意，这些约束不是为了&quot;看起来整齐&quot;，而是为了让控制器训练时有足够margin.</p>
+            <figure><img class="img" src="png/byte_lane1.png" alt="byte_lane相关问题说明图" title="byte_lane相关问题说明"><figcaption>byte_lane相关问题说明</figcaption></figure>
+            <h4 id="Die">Die</h4>
+            <p>Die是芯片封装里面真正的硅片。你在板子上看到的是DRAM Package，也就是黑色封装体;封装里面可能只有一颗Die，也可能堆叠多颗Die。DRAM的容量、组织方式、封装形式，很大程度上都和Die有关。</p>
+            <p>很多初学者会把”DRAM颗粒”和”Die”混在一起。严格说，板子上看到的一颗黑色封装叫 DRAM package或device;package里面才是die。一个package可以包含一个die，也可以包含多个die。多Die堆叠在移动端LPDDR、服务器大容量内存、HBM等场景非常常见。</p>
+            <figure><img class="img" src="png/die.png" alt="die说明图" title="die说明"><figcaption>die说明</figcaption></figure>
+            <p><strong>Die 和 Rank</strong></p>
+            <p>Die和Rank不是同一层概念。Die是封装内部的硅片;Rank是控制器通过片选信号看到的一组可访问颗粒集合。一个Rank可以由多个package组成，每个package里面又可能有一个或多个die。反过来说，一个package内的多个die也可能通过内部组织方式共同对外呈现为某种容量和位宽。</p>
+            <p>因此，当你在资料里看到8Gbx8、16Gbx8、1Rx8、2Rx8、dual-die package这些描述时，要把它们拆开看:Gb是容量，x8是数据组织宽度，1R/2R是Rank数量，dual-die是封装内部die数量。这几个维度相关，但不等价。</p>
+            <ul>
+            <li><strong>Package= 板子上看到的黑色 DRAM 颗粒</strong></li>
+            <li><strong>Die= Package 里面的硅片</strong></li>
+            <li><strong>Rank= CS片选到的一组并行 DRAM 设备</strong></li>
+            <li><strong>Bank= Die 内部的存储阵列分区</strong></li>
+            </ul>
+            <h4 id="Bank">Bank</h4>
+            <p>Bank是DRAM Die内部的存储阵列分区。它不是板子上的颗粒，也不是一条数据线，更不是一个Rank。Bank是DRAM内部为了提高访问效率和组织管理而划分出来的阵列块。</p>
+            <p>理解Bank，需要先理解 DRAM的基本访问方式。DRAM不是像SRAM那样随便读一个地址就立即出来。典型访问过程包括:先激活某一行Row，把这一行数据放到sense amplifier里;再根据Column地址读写其中一部分;操作结束后可能需要预充电Precharge，为下一次访问做准备。</p>
+            <p>如果整个Die只有一个大阵列，那么访问效率会很差。Bank的意义就是把大阵列拆成多个相对独立的区域，让控制器可以在不同Bank之间交错调度，提高并行度，减少等待。</p>
+            <figure><img class="img" src="png/bank.png" alt="bank说明图" title="bank说明"><figcaption>bank说明</figcaption></figure>
+            <h3 id="DDR3-Power-up-初始化序列">DDR3 Power-up 初始化序列</h3>
+            <p>DDR3 上电后不能立刻正常读写。JEDEC规定了一套严格的 <strong>Power-up and Initialization Sequence</strong>：从电源斜坡、RESET#、CKE、时钟稳定，到依次写 MR2/MR3/MR1/MR0、发 ZQCL、等待 DLL 锁定与 ZQ 校准完成。任何一步时序或电气条件不满足，都可能导致初始化失败、训练异常，或后续偶发不稳定。</p>
+            <hr>
+            <h4 id="Step-1-上电与-RESET#-保持">Step 1：上电与 RESET# 保持</h4>
+            <p><strong>目标：</strong> 确保 DDR3 电源上升过程满足 JEDEC 规范要求，并通过有效的 RESET# 保持时间，使 DRAM 内部电路、状态机及模拟模块在稳定供电条件下进入确定复位状态。</p>
+            <h4 id="RESET#-保持要求">RESET# 保持要求</h4>
+            <ul>
+            <li>上电过程中，RESET# 应保持有效低电平，推荐满足： RESET#&lt;0.2×VDD</li>
+            <li>电源稳定后，RESET# 仍需保持低电平至少 200 μs，确保 DRAM 内部电路，各模块，状态机等完成稳定初始化。</li>
+            <li>CKE 必须在 RESET# 释放前保持 Low，并至少提前 10 ns 满足建立时间要求，避免 DRAM 在退出复位瞬间进入不可预测状态。</li>
+            </ul>
+            <h4 id="Power-Ramp-要求">Power Ramp 要求</h4>
+            <p>电源斜坡时间： 从 300 mV 升到 VDDmin，斜率时间 <strong>不得超过 200 ms</strong>；斜坡期间必须满足：</p>
+            <ul>
+            <li><code>VDD &gt; VDDQ</code></li>
+            <li><code>(VDD − VDDQ) &lt; 0.3 V</code></li>
+            </ul>
+            <p>避免 I/O 电路先于核心电路工作，引起输入保护二极管导通、内部节点异常偏置等问题</p>
+            <h4 id="电源时序合规方式">电源时序合规方式</h4>
+            <p><strong>电源与管脚电平有两条合规路径（满足其一即可）：</strong></p>
+            <p><strong>路径 A（VDD/VDDQ 同源供电）：</strong></p>
+            <ul>
+            <li>VDD 与 VDDQ 由同一电源转换器输出驱动；</li>
+            <li>除 VDD/VDDQ/VSS/VSSQ 外，其余管脚电平必须满足：</li>
+            <li><code>≤ VDDQ</code> 且 <code>≤ VDD</code></li>
+            <li><code>≥ VSSQ</code> 且 <code>≥ VSS</code></li>
+            <li>斜坡结束后，<strong>VTT ≤ 0.95 V</strong>；</li>
+            <li><strong>Vref = VDDQ/2</strong>。</li>
+            </ul>
+            <p><strong>路径 B（分立电源时序控制）：</strong> 当 VDD、VDDQ、VTT、VREF 使用独立电源时，需要保证上电顺序：</p>
+            <ul>
+            <li>先上 VDD（或与 VDDQ 同时），且斜坡过程<strong>不得出现斜率反转（slope reversal）</strong>（电压变化必须单调，不允许中途下降后再次上升）；</li>
+            <li>再上 VDDQ（或与 VTT、Vref 同时），同样不得斜率反转；</li>
+            <li>其余管脚仍须夹在 VDD/VDDQ 与 VSS/VSSQ 之间。</li>
+            </ul>
+            <hr>
+            <h4 id="Step-2-RESET#-释放后再等-500-μs">Step 2：RESET# 释放后再等 500 μs</h4>
+            <p>RESET# 去断言（de-assert，拉高）之后，<strong>再等待至少 500 μs</strong>，期间 CKE 仍保持 inactive（Low）。</p>
+            <p>这段时间 DRAM 做<strong>内部状态初始化</strong>，且<strong>不依赖外部时钟</strong>。也就是说：此时钟尚未稳定也可以，但控制器侧仍应保持 CKE Low、命令总线干净，避免 DRAM 误采样输入。</p>
+            <hr>
+            <h4 id="Step-3-时钟稳定-再让-CKE-变-Active">Step 3：时钟稳定，再让 CKE 变 Active</h4>
+            <ol>
+            <li><strong>CK、CK# 必须先启动并稳定</strong>，稳定时间至少为：<strong><code>max(10 ns, 5 × tCK)</code></strong> 之后才能让 CKE 变为 active（High）。</li>
+            <li>CKE 是<strong>同步信号</strong>，即 CKE 的进入 DRAM 内部逻辑是通过时钟采样的。必须满足相对时钟的建立时间 <strong>tIS</strong>。</li>
+            <li>在 CKE 拉高之前，必须先寄存一条 <strong>NOP</strong> 或 <strong>Deselect</strong>。在 CKE 激活之前，DRAM 的命令输入必须处于一个安全空操作状态。。</li>
+            <li>Reset 之后一旦 CKE 被寄存为 High，<strong>必须持续寄存为 High</strong>，直到整个初始化完成（含 tDLLK、tZQinit 到期）。</li>
+            </ol>
+            <ul>
+            <li><strong>tIS</strong> Input Setup Time 输入信号必须在采样时钟边沿到来之前提前稳定多久。</li>
+            <li><strong>tIH</strong> Input Hold Time 时钟采样之后，输入信号还必须保持稳定多久。</li>
+            <li><strong>tDLLK</strong> DLL Lock Time DDR3 内部有 DLL 以生成内部采样时钟。开启 DLL 后，不能立即读写。需要等待 tDLLK（DDR3 800MT/s 500*tck）。</li>
+            <li><strong>tZQinit</strong> DDR3 SDRAM 在上电初始化阶段执行 ZQ 校准（ZQ Calibration） 后，完成输出驱动阻抗和片上终端阻抗校准所需要的等待时间：从 ZQCL 命令注册成功开始，到 DRAM 完成初始 ZQ 校准并允许正常操作之间的最小等待时间。</li>
+            </ul>
+            <hr>
+            <h4 id="Step-4-ODT-在初始化阶段的行为">Step 4：ODT 在初始化阶段的行为</h4>
+            <ul>
+            <li><strong>RESET# 断言期间：</strong> DRAM 片上终端（ODT）保持高阻。</li>
+            <li><strong>RESET# 释放后、CKE 尚未寄存为 High 之前：</strong> ODT 仍保持高阻。</li>
+            <li><strong>在 CKE 变 High 之前的 tIS 窗口内：</strong> ODT 输入可以是不定态。</li>
+            <li><strong>CKE 寄存为 High 之后：</strong> ODT 输入可静态保持 Low 或 High。</li>
+            <li>若 MR1 中要使能 <strong>RTT_NOM</strong>，则 <strong>ODT 必须静态拉 Low</strong>。</li>
+            <li><strong>在整个上电初始化结束前（含 tDLLK、tZQinit）：</strong> ODT 输入必须保持静态，不可动态切换。</li>
+            </ul>
+            <p>一句话：初始化阶段把 ODT 当成“静态电平”，不要当正常业务里的动态终端控制信号来用。</p>
+            <hr>
+            <h4 id="Step-5-等-tXPR-后再发第一条-MRS">Step 5：等 tXPR 后再发第一条 MRS</h4>
+            <p>CKE 被寄存为 High 之后，必须再等待 <strong>Reset CKE Exit time：tXPR</strong>，才能发出第一条 MRS。</p>
+            <p>\[ tXPR = \max(tXS,\ 5 \times tCK) \]</p>
+            <p>其中 <code>tXS</code> 为自刷新退出相关时间参数。tXPR 保证 DRAM 内部从复位/低功耗相关状态退出后，已具备接收 Mode Register Set 的条件。</p>
+            <hr>
+            <h4 id="Step-6-MRS-写-MR2">Step 6：MRS 写 MR2</h4>
+            <p>发 MRS，加载 <strong>MR2</strong> 的全部应用配置。</p>
+            <p><strong>Bank 地址选择 MR2：</strong></p>
+            <ul>
+            <li>BA2 = Low</li>
+            <li>BA1 = High</li>
+            <li>BA0 = Low</li>
+            </ul>
+            <p>MR2 常见配置项包括：Rtt_WR、SRT、ASR、CWL（CAS Write Latency）等（具体位域以颗粒 Datasheet / JEDEC MR 定义为准）。</p>
+            <hr>
+            <h4 id="Step-7-MRS-写-MR3">Step 7：MRS 写 MR3</h4>
+            <p>发 MRS，加载 <strong>MR3</strong> 的全部应用配置。</p>
+            <p><strong>Bank 地址选择 MR3：</strong></p>
+            <ul>
+            <li>BA2 = Low</li>
+            <li>BA1 = High</li>
+            <li>BA0 = High</li>
+            </ul>
+            <p>MR3 主要用于 MPR（Multi-Purpose Register）相关控制等。正常初始化时通常把 MPR 关掉，进入后续正常操作模式。</p>
+            <hr>
+            <h4 id="Step-8-MRS-写-MR1-并使能-DLL">Step 8：MRS 写 MR1，并使能 DLL</h4>
+            <p>发 MRS，加载 <strong>MR1</strong> 全部应用配置，并 <strong>Enable DLL</strong>。</p>
+            <p><strong>Bank 地址选择 MR1：</strong></p>
+            <ul>
+            <li>BA2 = Low</li>
+            <li>BA1 = Low</li>
+            <li>BA0 = High</li>
+            </ul>
+            <p><strong>DLL Enable：</strong></p>
+            <ul>
+            <li>A0 = Low（JEDEC：A0 Low = DLL Enable）</li>
+            </ul>
+            <p>MR1 还包含 RTT_NOM、Additive Latency、Output Driver Impedance、Write Leveling 等关键位。注意：若要使能 RTT_NOM，结合 Step 4，ODT 引脚在此阶段必须静态为 Low。</p>
+            <hr>
+            <h4 id="Step-9-MRS-写-MR0-并做-DLL-Reset">Step 9：MRS 写 MR0，并做 DLL Reset</h4>
+            <p>发 MRS，加载 <strong>MR0</strong> 全部应用配置，并触发 <strong>DLL Reset</strong>。</p>
+            <p><strong>Bank 地址选择 MR0：</strong></p>
+            <ul>
+            <li>BA2 = Low</li>
+            <li>BA1 = Low</li>
+            <li>BA0 = Low</li>
+            </ul>
+            <p><strong>DLL Reset：</strong></p>
+            <ul>
+            <li>A8 = High</li>
+            </ul>
+            <p>MR0 还包含 Burst Length、CL、Write Recovery、DLL Control、PD 模式等。DLL Reset 后，必须在后续等待 <strong>tDLLK</strong> 个时钟周期，DLL 才能锁定；在锁定完成前，不能认为读写时序已经可靠。</p>
+            <p><strong>为何顺序是 MR2 → MR3 → MR1 → MR0？</strong> 官方要求如此。工程理解上：先把写延迟/温度相关等外围模式配好，再开 DLL，最后在 MR0 里做 DLL Reset，让 DLL 以最终模式参数重新锁定。</p>
+            <hr>
+            <h4 id="Step-10-发-ZQCL-启动-ZQ-校准">Step 10：发 ZQCL，启动 ZQ 校准</h4>
+            <p>完成上述 MRS 后，发出 <strong>ZQCL（ZQ Calibration Long）</strong> 命令，启动片上 ZQ 校准。</p>
+            <p>ZQ 校准用于根据外部 ZQ 电阻（通常 240 Ω）校准输出驱动阻抗与 ODT 阻抗，使 DQ/DQS 的驱动/终端特性贴近目标。上电初始化必须用 <strong>ZQCL</strong>（长校准），而不是业务运行中的 ZQCS（短校准）。</p>
+            <hr>
+            <h4 id="Step-11-同时等待-tDLLK-与-tZQinit">Step 11：同时等待 tDLLK 与 tZQinit</h4>
+            <p>初始化最后一道门槛：必须<strong>同时</strong>满足：</p>
+            <div class="table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>典型约束（以 JEDEC/Datasheet 为准）</th></tr></thead><tbody><tr><td><strong>tDLLK</strong></td><td>DLL 锁定所需时钟周期数</td><td>通常为 <strong>512 nCK</strong></td></tr><tr><td><strong>tZQinit</strong></td><td>上电初始化 ZQCL 完成时间</td><td>通常为 <strong>max(512 nCK, 640 ns)</strong></td></tr></tbody></table></div>
+            <p>两者都到期后，DLL 锁定完成，ZQ 长校准完成，DRAM 才真正具备进入正常工作的电气与时序条件。</p>
+            <p>注意：Step 3 要求 CKE 在这段等待期间持续保持 High；ODT 输入也保持静态。</p>
+            <hr>
+            <h4 id="Step-12-进入-Normal-Operation">Step 12：进入 Normal Operation</h4>
+            <p>至此，DDR3 SDRAM <strong>完成 Power-up Initialization</strong>，可以进入正常操作：Activate / Read / Write / Precharge / Refresh 等。</p>
+            <p>后续若系统还要做 Write Leveling、Read Training、Vref 训练等，属于控制器/PHY 侧训练流程，发生在本 JEDEC 初始化序列<strong>之后</strong>，不能替代上述 12 步。</p>
+            <h3 id="DDR3-SDRAM-命令-操作与时序参数">DDR3 SDRAM 命令，操作与时序参数</h3>
+            <h4 id="NOP-No-Operation-命令">NOP:No Operation 命令</h4>
+            <p>NOP 命令用于指示被选中的 DDR3 SDRAM 执行一个无操作（NOP）。 NOP 命令的编码为：</p>
+            <ul>
+            <li>CS# = LOW</li>
+            <li>RAS# = HIGH</li>
+            <li>CAS# = HIGH</li>
+            <li>WE# = HIGH</li>
+            </ul>
+            <p>该命令用于防止 DDR3 SDRAM 在空闲状态（idle）或等待状态（wait）期间错误地执行非期望的命令。而已经正在执行的操作不会受到影响。</p>
+            <h4 id="Deselect-命令">Deselect 命令</h4>
+            <p>Deselect 功能（CS# 为高电平 HIGH）用于阻止 DDR3 SDRAM 执行新的命令。此时，DDR3 SDRAM 实际上处于<strong>未被选中（deselected）</strong>状态。已经正在执行的操作不会受到影响。</p>
+            <h4 id="READ-Operation">READ Operation</h4>
+            <p>DRAM内部是二维阵列结构，数据藏在一个个电容单元里。要读出数据，通常要经历几步:先选择Bank，再打开Row，把整行数据放到Row Buffer，接着通过Column选择其中一段数据，然后通过 DQ burst输出。所以，DDR的访问不是&quot;地址进去，数据出来&quot;，而是一个严格的命令流程:</p>
+            <p>典型读流程:</p>
+            <p><strong>ACT打开Row --&gt; 等tRCD --&gt; READ选择Column --&gt; 等CL --&gt; DQ输出数据 --&gt; 必要时PRECHARGE关闭当前Row --&gt; 等tRP --&gt; 再打开下一行</strong></p>
+            <p>CL、tRCD、tRP、tRAS这些参数，正是卡在这个流程里的关键等待时间。它们不是厂商随便写的&quot;推荐值”，而是DRAM内部电路完成动作所需要的最小时间。如果控制器太激进，等待时间不够，就可能读到错误数据，严重时表现为训练失败、系统死机、随机报错、温度角落下不稳定。</p>
+            <figure><img class="img" src="png/ddr_access_timing.png" alt="DDR访问时序图" title="DDR访问时序"><figcaption>DDR访问时序</figcaption></figure>
+            <h4 id="RL-Read-Latency">RL:Read Latency</h4>
+            <p>整体读延迟（Read Latency，RL）由附加延迟（Additive Latency，AL）和CAS 延迟（CAS Latency，CL）共同定义：</p>
+            <p><strong>RL=AL+CL</strong></p>
+            <p>关于根据工作时钟频率（以 400M 控制器时钟为例）所支持的时序参数设置</p>
+            <figure><img class="img" src="png/ddr3_800_speed_bins.png" alt="DDR3 800速率挡时序参数说明图" title="DDR3 800速率挡时序参数说明"><figcaption>DDR3 800速率挡时序参数说明</figcaption></figure>
+            <h4 id="CL-CAS-Latency">CL:CAS Latency</h4>
+            <p>CAS 延迟由 MR0（位 bit[6:4] 与 bit[2]）定义。</p>
+            <figure><img class="img" src="png/mr0_cl.png" alt="CAS Latency位域图" title="CAS Latency位域"><figcaption>CAS Latency位域</figcaption></figure>
+            <p>CAS 延迟定义为：从内部 Read 命令发出到第一个输出数据位可用之间的延迟时间，以时钟周期数表示。即控制器发出READ命令之后，过多少个时钟周期，DRAM才会在DQ上输出第一笔有效数据。注意，它发生在Row 已经打开、Column已经被选择之后。也就是说，CL只描述READ到Data的等待，并不包含打开Row的tRCD，也不包含关闭旧Row 的tRP。</p>
+            <p>DDR3 SDRAM 不支持半个时钟周期的延迟值。CL是以时钟周期为单位，不是固定纳秒。比较 DDR4-3200 CL16 和 DDR5-5600 CL40 时，不能只看16和40。因为频率不同，一个周期对应的时间不同。必须换算成ns才能比较真实等待时间。</p>
+            <p><strong>tAA=CL×tCK(AVG)</strong></p>
+            <p>例如 DDR4-3200 的外部数据率是3200MT/s，内部CK约1600MHz，tCK约0.625ns。如果CL=22,那么 READ 到第一笔数据约为22x0.625=13.75ns.DDR5-5600的CK约2800MHz,tCK约0.357ns，即使CL=46，换算下来也约为16.4ns。你会发现，代际升级后频率变高了，但绝对延迟未必成比例下降。</p>
+            <p>tips:</p>
+            <ul>
+            <li>由于 CL 并不是纯模拟量 —— 数据输出和选通信号由 DLL（Delay Locked Loop，延迟锁定环） 进行同步，因此并不能保证所有中间频率都能够正常支持。</li>
+            <li>在计算 CL（单位：nCK） 时，应用程序应使用下一个较小的 JEDEC 标准 tCK(AVG) 值：3.0, 2.5, 1.875, 1.5, 1.25, 1.07, 或 0.938ns来进行计算。计算结果应向上取整到下一个支持的 CL 值。</li>
+            <li>其中tCK(AVG)=3.0ns只能用于计算CL=5</li>
+            <li>tCK(AVG).MAX 限制：tCK(AVG)=tAA.MAX​/CL SELECTED 计算得到的 tCK(AVG) 结果向下取整到下一个有效的速率档：3.3ns, 2.5ns, 1.875ns, 1.5ns, 1.25ns, 1.07ns, 或 0.938ns。该结果即为与所选择 CL（CL SELECTED） 对应的tCK(AVG)。MAX</li>
+            </ul>
+            <h4 id="AL-Additive-Latency">AL:Additive Latency</h4>
+            <p>DDR3 SDRAM 支持附加延迟（Additive Latency，AL）操作，用于提高命令总线和数据总线的效率，以实现持续的带宽传输。</p>
+            <p>在该操作模式下，DDR3 SDRAM 允许在 Active 命令之后立即发出 Read 或 Write 命令（包括带自动预充电 auto-precharge 的命令和不带自动预充电的命令）。该命令在被发送到器件内部执行之前，会被保持 AL 所规定的时间周期。</p>
+            <figure><img class="img" src="png/mr1_al.png" alt="Additive Latency位域图" title="Additive Latency位域"><figcaption>Additive Latency位域</figcaption></figure>
+            <p>MR0 决定 CL，DDR3 根据 CL 决定 AL，AL 只能取 CL-1 或 CL-2。AL 与 CL 一起决定 RL，而 AL 的目的就是把 ACT 后等待时间隐藏，使命令总线能够连续发送</p>
+            <p>AL 不是减少 tRCD，而是使 READ 命令被提前发送，但是在 DRAM 内部延迟 AL 个周期再执行。tRCD 决定 READ 最早什么时候能被 DRAM 执行，AL 决定 READ 命令提前发出后在 DRAM 内部延迟多少周期再执行；AL 不替代 tRCD，而是把命令调度流水化。</p>
+            <h4 id="tRCD-Row-to-Column-Delay">tRCD: Row-to-Column Delay</h4>
+            <p><strong>tRCD，RAS to CAS Delay，ACT 到内部读或写操作之间的延迟时间。</strong> 描述的是ACT命令到READ WRITE命令之间的最小间隔。ACT的作用是打开某个Bank里的某一行Row，把这一整行的数据感放并放到Row Buffer中。这个过程不是瞬间完成的。</p>
+            <p>可以把Row想象成一整排抽屉，ACT就是把某一排抽屉拉出来。抽屉刚拉出来时，里面的字块还没有完全摆到工作台上，必须等一会儿，Column才能准确选择其中某个位置的数据。这个等待时间就是tRCD。</p>
+            <p>tRCD对实际系统性能非常重要，因为只要访问的Row还没打开，读取数据就要先付出tRCD的成本。很多应用里的真实延迟，往往不是CL决定的，而是tRCD和tRP决定的。</p>
+            <p>tips:</p>
+            <ul>
+            <li>如果系统频繁访问不同Row，tRCD会频繁出现。只看CL会严重低估真实访问延迟。</li>
+            <li>对于支持可选降档（down binning）到 CL=11、CL=9 和 CL=7 的器件，tAA/tRCD/tRP 的最小值（tAA/tRCD/tRPmin）必须为 13.125 ns。</li>
+            </ul>
+            <h4 id="tRP-Row-Precharge-Time">tRP：Row Precharge Time</h4>
+            <p>tRP，Row Precharge Time，从 PRECHARGE（预充电）命令发出，到该 Bank 可以再次执行 ACTIVATE（激活）命令之间所需等待的最短时间。用于描述PRECHARGE命令到下一次ACT命令之间的最小时间。简单说，就是关闭当前打开的Row，并把bitline恢复到可以访问下一行的状态。</p>
+            <p>DRAM的一个Bank在同一时间通常只能打开一行。如果你现在访问Bank0的Row A，接下来又想访问Bank0的Row B，那不能直接跳过去。必须先PRECHARGE关闭Row A，等待tRP，再ACT打开 Row B。这个过程就是Row Conflict中最痛的地方。 所以，tRP不是”无关紧要的关门时间”。在随机访问、Row切换频繁、Bank调度不理想的场景中，tRP会直接拉高平均延迟，也会增加命令总线活动和功耗。</p>
+            <h4 id="tRAS-Row-Active-Time">tRAS：Row Active Time</h4>
+            <p>tRAS，Row Active Time，描述ACT命令到PRECHARGE命令之间的最小时间。换句话说，行Row被打开后，不能马上关掉，必须保持激活至少tRAS。</p>
+            <p>为什么要这样?因为Row被激活后，内部电荷被读出、感放、恢复，这一整套过程需要时间。如果Row 还没有完成必要的恢复动作，就强行PRECHARGE，可能导致数据完整性风险。tRAS太小，最坏情况下不是性能下降，而是数据可能不可靠。</p>
+            <p>tRCD是”开行后多久能读”;tRAS是”这一行至少要开多久才能安全关闭”。一个管读之前，一个管关之前。</p>
+            <h4 id="tRC-Row-Precharge-Time">tRC：Row Precharge Time</h4>
+            <p>tRC，Row Precharge Time，它表示同一个Bank中从一次ACT到下一次ACT的最小周期，通常可以理解为tRAS+tRP相关的行周期约束。也就是说，一个Bank想连续切换Row，不仅要考虑打开和关闭，还要满足完整行周期。即关闭行后，多久可以重新打开</p>
+            <h4 id="DLL-off-模式">DLL-off 模式</h4>
+            <p>DDR3 DLL-off 模式通过将 MR1 寄存器的 A0 位设置为 “1” 进入；这将关闭 DLL，并且后续操作均在 DLL-off 模式下执行，直到 A0 位重新设置为 “0”。MR1 中用于 DLL 控制的 A0 位可以在初始化期间切换，也可以在之后进行切换。</p>
+            <ul>
+            <li>DLL-off 模式操作是 DDR3 的一个可选功能。</li>
+            <li>DLL-off 模式允许的最大时钟频率由参数：tCKDLL_OFF规定。</li>
+            <li>除了需要满足刷新间隔：tREFI的要求之外，DLL-off 模式没有最低频率限制。</li>
+            </ul>
+            <p>由于延迟计数器和时序限制，DLL-off 模式下，MR0 中的 CAS Latency（CL） 和 MR2 中的 CAS Write Latency（CWL） 只能支持一个固定值：CL=6,CWL=6.</p>
+            <p>DLL-off 模式会影响 tDQSCK（读数据时钟（CK）与数据选通信号（DQS）之间的关系）,但是不会影响tDQSQ, tQH(数据选通信号与数据之间的关系)。</p>
+            <ul>
+            <li>在 DLL-on 模式中，tDQSCK 从 READ 命令之后第（AL+CL）个周期的时钟上升沿开始计算；</li>
+            <li>在 DLL-off 模式中，tDQSCK 从 READ 命令之后第（AL+CL-1）个周期开始计算。</li>
+            <li>在 DLL-off 模式下，tDQSCK 相对于 tCK 可能不会很小（甚至可能大于 tCK）。并且 tDQSCKmin 和 tDQSCKmax 之间的差值，明显大于 DLL-on 模式。</li>
+            </ul>
+            <p><strong>DDR3 DLL-off 模式通过 MR1.A0=1 关闭内部 DLL，用于低功耗/低频运行。关闭 DLL 后，DRAM 无法精确调整 CK 与 DQS 的相位，因此主要影响读操作中的 CK→DQS 延迟 tDQSCK，而 DQS→DQ 的内部数据关系仍保持。DLL-off 只要求支持 CL=6、CWL=6。</strong></p>
+            <h4 id="DLL-on-off-切换步骤">DLL on/off 切换步骤</h4>
+            <p>todo:</p>
+            <h4 id="改变输入时钟频率">改变输入时钟频率</h4>
+            <p>一旦 DDR3 SDRAM 完成初始化，DDR3 SDRAM 要求在几乎所有正常工作状态下，时钟必须保持稳定。这意味着：一旦时钟频率被设定，并且处于稳定状态，则时钟周期不允许发生偏离，除了时钟抖动和扩频时钟（SSC，Spread Spectrum Clocking）规范所允许的范围之外。</p>
+            <p>DDR3 SDRAM 的输入时钟频率可以从一个稳定时钟频率改变到另一个稳定时钟频率，但必须满足以下两个条件之一：</p>
+            <ul>
+            <li>Self-Refresh（自刷新）模式：DRAM 自己负责刷新，不需要 Memory Controller 周期性发送 Refresh 命令。（tREFI）</li>
+            <li>Precharge Power-down（预充电掉电）模式：所有 bank 已经预充电关闭，然后 DRAM 进入掉电等待状态。</li>
+            </ul>
+            <p>除了这两种模式之外，改变时钟频率是非法的。即<strong>DDR3 正常运行时禁止动态改频，因为 DLL、CL/CWL、DQ/DQS 时序全部依赖稳定时钟。只有进入 Self Refresh 或 Precharge Power-down 后，DRAM 内部不进行正常数据访问，才允许改变输入时钟；改频后需要重新复位 DLL，并根据新频率重新配置相关时序参数</strong></p>
+            <p>todo:</p>
+            <h3 id="Training">Training</h3>
+            <h4 id="Write-Leveling-写均衡训练">Write Leveling 写均衡训练</h4>
+            <p>为了获得更好的信号完整性，DDR3 内存模块针对命令、地址、控制信号以及时钟信号采用了 fly-by 拓扑结构。飞线拓扑结构的优点在于可以减少信号分支的数量以及分支长度，但是它也会导致 DIMM 模组上的每一个 DRAM 器件处，时钟信号（clock）与数据选通信号（strobe，即 DQS）之间产生传输时间偏差。这种偏差使得控制器难以保持满足以下时序规范：</p>
+            <ul>
+            <li>tDQSS：写入时 DQS 上升沿相对于 CK 上升沿的位置要求。</li>
+            <li>tDSS：DQS 下降沿相对于 CK 上升沿之前的建立时间要求。</li>
+            <li>tDSH：DQS 下降沿相对于 CK 上升沿之后需要保持的时间。</li>
+            </ul>
+            <p>因此，DDR3 SDRAM 提供了一种称为 “写均衡（write leveling）” 的功能，使内存控制器能够对这种偏移进行补偿。</p>
+            <p>内存控制器可以利用 “写均衡（write leveling）”功能以及 DDR3 SDRAM 提供的反馈信息，来调整DQS - DQS# 与 CK - CK# 之间的时序关系。参与写均衡过程的内存控制器必须具备可调节 DQS - DQS# 延迟的能力以便将 DRAM 引脚处的：DQS - DQS# 上升沿与CK - CK# 上升沿进行对齐。</p>
+            <p>在写均衡过程中，DRAM 会通过 DQ 数据总线，异步地反馈 CK - CK# 的状态。</p>
+            <p>这个 CK - CK# 状态是由DQS - DQS# 的上升沿进行采样得到的。</p>
+            <p>也就是说：</p>
+            <p>控制器输出 DQS； DRAM 使用 DQS 上升沿作为采样时刻； DRAM 在该时刻采样 CK 电平； 将采样结果通过 DQ 返回给控制器。</p>
+            <p>控制器会不断增加：</p>
+            <p>DQS - DQS# 的延迟</p>
+            <p>直到检测到：</p>
+            <p>从 0 到 1 的状态转换。</p>
+            <p>通过这个过程确定的 DQS - DQS# 延迟值，可以保证满足：</p>
+            <p>tDQSS 时序规范。</p>
+            <p>除了满足 tDQSS 之外，还必须满足：</p>
+            <p>tDSS tDSH</p>
+            <p>这两个时序规范。</p>
+            <p>一种实现方式是：</p>
+            <p>将实际应用中的：</p>
+            <p>tDQSS 参数 DQS - DQS# 信号合适的占空比（duty cycle） DQS - DQS# 信号的抖动（jitter）</p>
+            <p>综合考虑。</p>
+            <p>根据实际应用中的 tDQSS 值，为了满足 tDSS 和 tDSH 的要求：</p>
+            <p>实际的：</p>
+            <p>tDQSL tDQSH</p>
+            <p>可能需要比《AC Timing Parameters（交流时序参数）》章节中给出的绝对限制值更优。</p>
+            <p>也就是说：</p>
+            <p>虽然 DDR3 规范给出了 tDQSL/tDQSH 的最大和最小范围，但在实际设计中，由于：</p>
+            <p>CK/DQS 偏移 占空比失真 抖动</p>
+            <p>等因素，实际设计可能需要提供更大的裕量。</p>
+            <h3 id="ODT-与-ZQ">ODT 与 ZQ</h3>
+            <h3 id="内存初始化软件实现">内存初始化软件实现</h3>
+            <hr>
+            <p class="article-license"><span class="iconfontmini icon-aboutcircle"></span> 原创内容使用 知识共享 署名 4.0 (CC BY 4.0) 协议授权。</p>
+
+            <div class="giscus"></div>
+            <script src="https://giscus.app/client.js"
+                data-repo="TuoYuxuan/SolarWander"
+                data-repo-id="R_kgDOJACetA"
+                data-category="Announcements"
+                data-category-id="DIC_kwDOJACetM4DNsAm"
+                data-mapping="pathname"
+                data-strict="0"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-input-position="bottom"
+                data-theme="dark"
+                data-lang="zh-CN"
+                crossorigin="anonymous"
+                async>
+            </script>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>© <span id="year"></span> TuoYuxuan · Solar Wander</p>
+        <p><a href="https://github.com/tuoyuxuan" target="_blank" rel="noreferrer">GitHub</a></p>
+        <p class="site-footer__license">文章与文字内容采用 <a href="../../LICENSE-CC-BY-4.0.txt">CC BY 4.0</a> · 站点代码采用 <a href="../../LICENSE.txt">MIT</a></p>
+    </footer>
+
+    <script src="../../js/script.js"></script>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body>
+
+</html>

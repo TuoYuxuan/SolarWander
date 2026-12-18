@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="300" viewBox="0 0 860 300" role="img">
+  <rect width="100%" height="100%" fill="#0f1524"/>
+  <defs>
+    <style>
+      .t { font-family: 'Noto Sans SC','Microsoft YaHei',sans-serif; fill:#e8eef8; }
+      .s { font-family: 'Noto Sans SC','Microsoft YaHei',sans-serif; fill:#a8b6cc; font-size:13px; }
+      .h { font-family: 'Noto Sans SC','Microsoft YaHei',sans-serif; fill:#f0c674; font-size:16px; font-weight:600; }
+      .box { fill:#1a2438; stroke:#5a7ea0; stroke-width:1.5; rx:8; }
+      .box2 { fill:#243048; stroke:#8eb6d4; stroke-width:1.5; rx:8; }
+      .arr { stroke:#8eb6d4; stroke-width:2; fill:none; marker-end:url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#8eb6d4"/>
+    </marker>
+  </defs>
+  
+  <text class="h" x="24" y="36">层级示意：Channel → Rank → Byte Lane → Bank</text>
+  <rect class="box" x="40" y="60" width="780" height="50"/><text class="t" x="60" y="92" font-size="15">Channel：控制器侧一组相对独立的接口资源</text>
+  <rect class="box2" x="80" y="125" width="700" height="45"/><text class="t" x="100" y="154" font-size="14">Rank：同一 CS 选中的并行颗粒集合（拼数据宽度）</text>
+  <rect class="box" x="120" y="185" width="280" height="45"/><text class="t" x="140" y="214" font-size="14">Byte Lane：8bit DQ + DQS</text>
+  <rect class="box" x="420" y="185" width="280" height="45"/><text class="t" x="440" y="214" font-size="14">Byte Lane：…（可有多组）</text>
+  <rect class="box2" x="160" y="245" width="200" height="40"/><text class="t" x="190" y="271" font-size="13">Bank（Die 内分区）</text>
+  <text class="s" x="24" y="290">不同维度，不要混为一谈。自绘示意 · CC BY 4.0</text>
+
+</svg>

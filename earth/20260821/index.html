@@ -14,6 +14,30 @@
     <link rel="stylesheet" href="../../css/iconfont.css">
     <link rel="manifest" href="../../site.webmanifest">
     <link rel="icon" href="../../favicon.ico">
+    <style>
+        .article figure {
+            margin: 1.25rem 0 1.5rem;
+            padding: 0;
+        }
+        .article figure img {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin: 0;
+        }
+        .article figcaption {
+            margin-top: 0.55rem;
+            padding: 0 0.15rem;
+            color: #a8b6cc;
+            font-size: 0.92rem;
+            line-height: 1.55;
+        }
+        .article figcaption .fig-label {
+            color: #f0c674;
+            font-weight: 600;
+            margin-right: 0.35rem;
+        }
+    </style>
 </head>
 
 <body>
@@ -63,6 +87,10 @@
             <h3 id="先建立系统视角">先建立系统视角</h3>
             <p>DDR（Double Data Rate）字面意思是双倍数据速率：数据在时钟上升沿与下降沿都可传输。例如时钟 1600 MHz 时，等效数据速率常写成 3200 MT/s——单位是每秒传输次数，不要和 MHz 混谈。</p>
             <p>从系统角度看，链路至少包括：SoC 内 Memory Controller 与 DDR PHY、封装与 PCB、连接器或模组、DRAM 颗粒、电源与参考电压、终端，以及训练与软件初始化。板上看得见的是颗粒，但训练失败、读写误码、偶发不稳，往往是控制器参数、DQ/DQS 相位、某条 Byte Lane 裕量、Vref/ODT、电源噪声与温度共同作用的结果。</p>
+            <figure>
+                <img class="img" id="img1" src="fig-sys.svg" alt="DDR 系统链路示意：从 CPU/SoC 经 Controller、PHY、PCB/封装到 DRAM">
+                <figcaption><span class="fig-label">图 1</span>DDR 系统链路示意：上层请求经 Controller 调度、PHY 电气转换，再经板级走线到达 DRAM；电源、Vref、终端与训练软件贯穿全程。</figcaption>
+            </figure>
             <p><strong>一句话：DDR 问题很少只属于颗粒本身。</strong></p>
             <p>结构上也不宜只想成「大仓库」。更接近分层组织：Rank、Bank、Row、Column；访问常涉及 Activate、Read/Write、Precharge、Refresh。命令地址总线告诉颗粒「做什么、访哪里」；DQ 搬数据；DQS 提供选通。并行总线的难点是一组信号必须在同一时序窗口内协同——等长是手段，时序裕量与信号质量才是目的。</p>
             <p>补充常被误解的一点：名字里的「DDR」主要描述 <strong>DQ</strong> 的双沿传输；CA（Command/Address）是否也是 DDR，要看代际。常见说法里，<strong>DDR3 / DDR4 的 CA 多为 SDR</strong>。</p>
@@ -71,6 +99,10 @@
             <p><strong>Controller</strong> 把上层读写请求变成符合协议与时序的命令串：地址映射到 Channel / Rank / Bank / Row / Column，做仲裁、调度、刷新与低功耗策略。它管的是规则、顺序、效率与可靠性策略，而不是每一根线上的眼图长什么样。</p>
             <p><strong>PHY</strong>（Physical Layer）把相对抽象的命令与数据，变成 CK、CA、DQ、DQS、ODT 等引脚上的电压变化。相位关系、Byte Lane 延迟、驱动与终端、各类 training，多半落在这一层。可以把它想成「翻译官 + 驱动器 + 测量员」。</p>
             <p><strong>DRAM</strong> 内部是电容阵列，需要周期性 Refresh；典型访问是 ACT 打开行 → READ/WRITE 列 → 必要时 PRECHARGE。许多关键参数通过 Mode Register（MRS）写入：CAS Latency、burst length、ODT 行为、驱动强度等。代际不同，初始化与训练细节也不完全一样——本文聚焦 DDR3 概念。</p>
+            <figure>
+                <img class="img" id="img2" src="fig-roles.svg" alt="Controller、PHY、DRAM 三者分工示意">
+                <figcaption><span class="fig-label">图 2</span>三者分工：Controller 管规则与效率，PHY 管电压与采样窗口，DRAM 管阵列与 Mode Register；不要把眼图问题都推给颗粒。</figcaption>
+            </figure>
 
             <h3 id="Channel-Rank-Byte-Lane">Channel、Rank、Byte Lane</h3>
             <p>这些词不在同一维度，不能硬放在一层比较：</p>
@@ -82,10 +114,18 @@
                 <li><strong>Bank</strong>：Die 内部阵列分区，便于交错调度，提高并行度。</li>
             </ul>
             <p>Rank 增多会加重 CA/时钟等负载，边沿变缓、ODT 与训练更复杂；单 Rank 稳、双 Rank 不稳时，优先怀疑负载、ODT、拓扑与 Rank 切换时序，而不是只盯一根 DQ。</p>
+            <figure>
+                <img class="img" id="img3" src="fig-layers.svg" alt="Channel、Rank、Byte Lane、Bank 层级示意">
+                <figcaption><span class="fig-label">图 3</span>层级示意：Channel 是接口资源，Rank 是 CS 选中的并行集合，Byte Lane 是 DQ+DQS 分组，Bank 是 Die 内阵列分区——维度不同，调试时要分层排查。</figcaption>
+            </figure>
 
             <h3 id="Training-是找窗口不是万能药">Training：找窗口，不是万能药</h3>
             <p>真实世界里每块板、每颗芯片、每段走线、每个温压条件都不完全一样。训练是在当前硬件条件下寻找可用的延迟、相位、Vref、ODT 等参数——是「自我校准」，不是自动修好硬件缺陷。</p>
             <p><strong>窗口本身太小，训练再聪明也救不了。</strong> 看到训练失败，不要第一反应只怪软件：也可能是走线、反射、CA 边沿、电源噪声或拓扑组合后的裕量不足。</p>
+            <figure>
+                <img class="img" id="img4" src="fig-window.svg" alt="Training 在可用采样窗口内选定采样点的示意">
+                <figcaption><span class="fig-label">图 4</span>Training 示意：在左右失锁区之间的可用窗口内选定采样点；窗口过窄时，再完善的训练算法也无法「变出」裕量。</figcaption>
+            </figure>
 
             <h3 id="DDR3-上电初始化骨架">DDR3 上电初始化骨架</h3>
             <p>DDR3 上电后不能立刻正常读写。JEDEC 规定了严格的 Power-up and Initialization Sequence。下面只保留<strong>流程骨架</strong>（细节以 JEDEC / 颗粒 datasheet 为准，本文不抄手册原文）：</p>
@@ -100,11 +140,19 @@
                 <li>进入 Normal Operation；Write Leveling / Read Training 等属于之后的控制器侧流程，不能替代上述初始化。</li>
             </ol>
             <p>工程直觉：先配好外围模式寄存器，再使能并复位 DLL，最后用 ZQCL 把驱动/终端阻抗拉到目标附近，DLL 与 ZQ 都就绪才谈正常读写。</p>
+            <figure>
+                <img class="img" id="img5" src="fig-init.svg" alt="DDR3 上电初始化流程骨架示意">
+                <figcaption><span class="fig-label">图 5</span>上电初始化骨架：复位与时钟就绪后按 MR2→MR3→MR1→MR0 配置，再 ZQCL，并同时等待 DLL 锁定与 ZQ 长校准完成，才进入正常操作。</figcaption>
+            </figure>
 
             <h3 id="几个常挂在嘴边的时序">几个常挂在嘴边的时序</h3>
             <p>读路径可以粗记为：</p>
             <pre><code>ACT 打开 Row → 等 tRCD → READ 选 Column → 等 CL（及 AL）→ DQ 出数
 必要时 PRECHARGE → 等 tRP → 再 ACT 下一行</code></pre>
+            <figure>
+                <img class="img" id="img6" src="fig-timing.svg" alt="读路径 ACT、tRCD、READ、CL、PRECHARGE、tRP 时序骨架">
+                <figcaption><span class="fig-label">图 6</span>读路径时序骨架：开行后等 <code>tRCD</code>，READ 后再等 CL（及 AL）才出数；关行后等 <code>tRP</code> 才能再次 ACT。随机访问时 <code>tRCD</code>/<code>tRP</code> 往往比「只看 CL」更扎眼。</figcaption>
+            </figure>
             <ul>
                 <li><strong>CL（CAS Latency）</strong>：内部 Read 到第一笔有效数据的时钟周期数。CL 以 nCK 计，比较不同速率档时要换算成纳秒（如 <code>tAA ≈ CL × tCK</code>）。</li>
                 <li><strong>AL（Additive Latency）</strong>：允许 ACT 后尽早发出 Read/Write，命令在器件内部再延迟 AL；不替代 <code>tRCD</code>，而是把命令调度流水化。常用关系：<code>RL = AL + CL</code>。</li>
@@ -119,6 +167,10 @@
             <h3 id="Write-Leveling-在解决什么">Write Leveling 在解决什么</h3>
             <p>为改善信号完整性，DDR3 模组上命令/地址/时钟常采用 fly-by 拓扑：分支少、走线更干净，但会让每颗 DRAM 处的 <strong>CK 与 DQS 到达时间不同</strong>，威胁写侧 <code>tDQSS</code> / <code>tDSS</code> / <code>tDSH</code> 一类约束。</p>
             <p>Write Leveling 让控制器可调 DQS 延迟，DRAM 用 DQS 上升沿采样 CK，再经 DQ 把采样结果反馈回来；控制器递增延迟直到看到 0→1 翻转，从而把 DQS 与 CK 对齐到满足规范的位置。这是<strong>通用机制说明</strong>，不是某块板的训练日志。</p>
+            <figure>
+                <img class="img" id="img7" src="fig-flyby.svg" alt="Fly-by 拓扑导致 CK 到达偏差，以及 Write Leveling 对齐示意">
+                <figcaption><span class="fig-label">图 7</span>Fly-by 使 CK/CA 沿模组逐颗到达，造成与 DQS 的相位偏移；Write Leveling 通过可调 DQS 延迟与 DQ 反馈，把写侧边沿重新对齐。</figcaption>
+            </figure>
 
             <h3 id="小结">小结</h3>
             <ol>

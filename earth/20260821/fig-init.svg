@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="320" viewBox="0 0 860 320" role="img">
+  <rect width="100%" height="100%" fill="#0f1524"/>
+  <defs>
+    <style>
+      .t { font-family: 'Noto Sans SC','Microsoft YaHei',sans-serif; fill:#e8eef8; }
+      .s { font-family: 'Noto Sans SC','Microsoft YaHei',sans-serif; fill:#a8b6cc; font-size:13px; }
+      .h { font-family: 'Noto Sans SC','Microsoft YaHei',sans-serif; fill:#f0c674; font-size:16px; font-weight:600; }
+      .box { fill:#1a2438; stroke:#5a7ea0; stroke-width:1.5; rx:8; }
+      .box2 { fill:#243048; stroke:#8eb6d4; stroke-width:1.5; rx:8; }
+      .arr { stroke:#8eb6d4; stroke-width:2; fill:none; marker-end:url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#8eb6d4"/>
+    </marker>
+  </defs>
+  
+  <text class="h" x="24" y="36">DDR3 上电初始化骨架（概念）</text>
+  <rect class="box" x="30" y="60" width="120" height="44"/><text class="t" x="48" y="88" font-size="13">电源+RESET#</text>
+  <path class="arr" d="M156 82 H180"/>
+  <rect class="box" x="184" y="60" width="110" height="44"/><text class="t" x="200" y="88" font-size="13">等内部就绪</text>
+  <path class="arr" d="M300 82 H324"/>
+  <rect class="box" x="328" y="60" width="120" height="44"/><text class="t" x="344" y="88" font-size="13">CK稳→CKE↑</text>
+  <path class="arr" d="M454 82 H478"/>
+  <rect class="box" x="482" y="60" width="100" height="44"/><text class="t" x="504" y="88" font-size="13">等 tXPR</text>
+  <path class="arr" d="M588 82 H612"/>
+  <rect class="box2" x="616" y="60" width="210" height="44"/><text class="t" x="632" y="88" font-size="13">MR2→3→1→0</text>
+  <path class="arr" d="M430 120 V150"/>
+  <rect class="box2" x="300" y="154" width="140" height="44"/><text class="t" x="336" y="182" font-size="13">ZQCL</text>
+  <path class="arr" d="M446 176 H480"/>
+  <rect class="box" x="484" y="154" width="200" height="44"/><text class="t" x="500" y="182" font-size="13">等 tDLLK ∩ tZQinit</text>
+  <path class="arr" d="M584 214 V244"/>
+  <rect class="box2" x="480" y="248" width="210" height="44"/><text class="t" x="510" y="276" font-size="13">Normal Operation</text>
+  <text class="s" x="30" y="310">细节以 JEDEC / datasheet 为准；非手册摘录。自绘示意 · CC BY 4.0</text>
+
+</svg>

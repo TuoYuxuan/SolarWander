@@ -102,7 +102,7 @@
                 <a class="m" href="#内存初始化软件实现">内存初始化软件实现</a>
             </nav>
             <hr>
-            <p class="pub-note">公开版以个人笔记 <code>ddr_tyx_note.md</code>（约 2026-08-21，Asia/Shanghai）原文结构与措辞为准；站点壳、目录与图片路径做了 HTML 适配。手册级引脚整表省略；另有 3 张手册/位域截图待确认后补贴。同系列 AArch64 PIE 文暂缓。</p>
+            <p class="pub-note">公开版以个人笔记 <code>ddr_tyx_note.md</code>（约 2026-08-21，Asia/Shanghai）原文结构与措辞为准；站点壳、目录与图片路径做了 HTML 适配。手册级引脚整表省略；笔记引用图 31 张均已嵌入。同系列 AArch64 PIE 文暂缓。</p>
             <h3 id="DDR-Double-Data-Rate-概述">DDR（Double Data Rate）概述</h3>
             <p>DDR是Double Data Rate的缩写，字面意思是“双倍数据速率”。它最核心的概念是:数据不仅在时钟的上升沿传输，也在下降沿传输。这样在相同的时钟频率下，数据传输次数翻倍。</p>
             <p>DDR真正难的地方，不在于背几个术语，而在于建立一个系统视角。它不是&quot;芯片旁边焊几个内存颗粒”这么简单，而是处理器和DRAM之间的一条高速、并行、双向、强时序约束、强模拟特性的通信链路。</p>
@@ -393,10 +393,10 @@
             <p>整体读延迟（Read Latency，RL）由附加延迟（Additive Latency，AL）和CAS 延迟（CAS Latency，CL）共同定义：</p>
             <p><strong>RL=AL+CL</strong></p>
             <p>关于根据工作时钟频率（以 400M 控制器时钟为例）所支持的时序参数设置</p>
-            <p class="note-hold"><strong>【图待确认】</strong> <code>png/ddr3_800_speed_bins.png</code> — DDR3-800 Speed Bins（标注 Table 62）— 手册时序表摘录。脱敏闸门下暂不公开，待用户确认后再贴。</p>
+            <figure><img class="img" src="png/ddr3_800_speed_bins.png" alt="DDR3 800速率挡时序参数说明图" title="DDR3 800速率挡时序参数说明"><figcaption>DDR3 800速率挡时序参数说明</figcaption></figure>
             <h4 id="CL-CAS-Latency">CL:CAS Latency</h4>
             <p>CAS 延迟由 MR0（位 bit[6:4] 与 bit[2]）定义。</p>
-            <p class="note-hold"><strong>【图待确认】</strong> <code>png/mr0_cl.png</code> — CAS Latency 位域表（MR0）— 手册寄存器位域摘录。脱敏闸门下暂不公开，待用户确认后再贴。</p>
+            <figure><img class="img" src="png/mr0_cl.png" alt="CAS Latency位域图" title="CAS Latency位域"><figcaption>CAS Latency位域</figcaption></figure>
             <p>CAS 延迟定义为：从内部 Read 命令发出到第一个输出数据位可用之间的延迟时间，以时钟周期数表示。即控制器发出READ命令之后，过多少个时钟周期，DRAM才会在DQ上输出第一笔有效数据。注意，它发生在Row 已经打开、Column已经被选择之后。也就是说，CL只描述READ到Data的等待，并不包含打开Row的tRCD，也不包含关闭旧Row 的tRP。</p>
             <p>DDR3 SDRAM 不支持半个时钟周期的延迟值。CL是以时钟周期为单位，不是固定纳秒。比较 DDR4-3200 CL16 和 DDR5-5600 CL40 时，不能只看16和40。因为频率不同，一个周期对应的时间不同。必须换算成ns才能比较真实等待时间。</p>
             <p><strong>tAA=CL×tCK(AVG)</strong></p>
@@ -411,7 +411,7 @@
             <h4 id="AL-Additive-Latency">AL:Additive Latency</h4>
             <p>DDR3 SDRAM 支持附加延迟（Additive Latency，AL）操作，用于提高命令总线和数据总线的效率，以实现持续的带宽传输。</p>
             <p>在该操作模式下，DDR3 SDRAM 允许在 Active 命令之后立即发出 Read 或 Write 命令（包括带自动预充电 auto-precharge 的命令和不带自动预充电的命令）。该命令在被发送到器件内部执行之前，会被保持 AL 所规定的时间周期。</p>
-            <p class="note-hold"><strong>【图待确认】</strong> <code>png/mr1_al.png</code> — Additive Latency 设置表（标注 Table 4）— 手册摘录。脱敏闸门下暂不公开，待用户确认后再贴。</p>
+            <figure><img class="img" src="png/mr1_al.png" alt="Additive Latency位域图" title="Additive Latency位域"><figcaption>Additive Latency位域</figcaption></figure>
             <p>MR0 决定 CL，DDR3 根据 CL 决定 AL，AL 只能取 CL-1 或 CL-2。AL 与 CL 一起决定 RL，而 AL 的目的就是把 ACT 后等待时间隐藏，使命令总线能够连续发送</p>
             <p>AL 不是减少 tRCD，而是使 READ 命令被提前发送，但是在 DRAM 内部延迟 AL 个周期再执行。tRCD 决定 READ 最早什么时候能被 DRAM 执行，AL 决定 READ 命令提前发出后在 DRAM 内部延迟多少周期再执行；AL 不替代 tRCD，而是把命令调度流水化。</p>
             <h4 id="tRCD-Row-to-Column-Delay">tRCD: Row-to-Column Delay</h4>
